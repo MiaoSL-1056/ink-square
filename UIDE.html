@@ -1,0 +1,2596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#6750A4">
+<title>墨方 · 轻量 UI 设计器</title>
+<style>
+/* ==================== Material 3 设计令牌 ==================== */
+:root{
+  --md-sys-color-primary:#6750A4;
+  --md-sys-color-on-primary:#FFFFFF;
+  --md-sys-color-primary-container:#EADDFF;
+  --md-sys-color-on-primary-container:#21005D;
+  --md-sys-color-secondary:#625B71;
+  --md-sys-color-on-secondary:#FFFFFF;
+  --md-sys-color-secondary-container:#E8DEF8;
+  --md-sys-color-on-secondary-container:#1D192B;
+  --md-sys-color-tertiary:#7D5260;
+  --md-sys-color-tertiary-container:#FFD8E4;
+  --md-sys-color-on-tertiary-container:#31111D;
+  --md-sys-color-error:#B3261E;
+  --md-sys-color-on-error:#FFFFFF;
+  --md-sys-color-error-container:#F9DEDC;
+  --md-sys-color-on-error-container:#410E0B;
+  --md-sys-color-background:#FFFBFE;
+  --md-sys-color-on-background:#1D1B20;
+  --md-sys-color-surface:#FFFBFE;
+  --md-sys-color-on-surface:#1D1B20;
+  --md-sys-color-surface-variant:#E7E0EC;
+  --md-sys-color-on-surface-variant:#49454F;
+  --md-sys-color-outline:#79747E;
+  --md-sys-color-outline-variant:#CAC4D0;
+  --md-sys-color-inverse-surface:#322F35;
+  --md-sys-color-inverse-on-surface:#F5EFF7;
+  --md-sys-color-surface-container-lowest:#FFFFFF;
+  --md-sys-color-surface-container-low:#F7F2FA;
+  --md-sys-color-surface-container:#F3EDF7;
+  --md-sys-color-surface-container-high:#ECE6F0;
+  --md-sys-color-surface-container-highest:#E6E0E9;
+  --md-sys-color-shadow:#000000;
+  --md-sys-color-scrim:#000000;
+  --md-sys-shape-corner-extra-small:4px;
+  --md-sys-shape-corner-small:8px;
+  --md-sys-shape-corner-medium:12px;
+  --md-sys-shape-corner-large:16px;
+  --md-sys-shape-corner-extra-large:28px;
+  --md-sys-shape-corner-full:999px;
+  --md-ref-state-layer-opacity-hover:.08;
+  --md-ref-state-layer-opacity-focus:.1;
+  --md-ref-state-layer-opacity-pressed:.12;
+  --elev-1:0 1px 2px rgba(0,0,0,.15),0 1px 3px 1px rgba(0,0,0,.06);
+  --elev-2:0 2px 6px 2px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.1);
+  --elev-3:0 4px 12px 3px rgba(0,0,0,.15),0 2px 4px rgba(0,0,0,.08);
+}
+/* 仅亮色主题：程序内不提供暗色模式 */
+/* ==================== 全局重置 ==================== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:Roboto,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:var(--md-sys-color-background);
+  color:var(--md-sys-color-on-surface);
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+  touch-action:manipulation;
+}
+/* 消除点击蓝色焦点框，但保留键盘可访问性焦点 */
+*:focus{outline:none}
+*:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:2px}
+button,input,textarea,select{font:inherit;color:inherit;background:none;border:none}
+[hidden]{display:none!important}
+
+/* ==================== 应用外壳：画布占满全屏 ==================== */
+.app{position:relative;width:100vw;height:100dvh;overflow:hidden;background:var(--md-sys-color-background)}
+
+/* 圆形悬浮角按钮：左上「更多」与右下「UI详情」同款 */
+.corner-btn{position:absolute;z-index:66;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;
+  cursor:pointer;background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface-variant);
+  border:1px solid var(--md-sys-color-outline-variant);box-shadow:var(--elev-2);
+  transition:background .18s,color .18s,border-color .18s,transform .12s}
+.corner-btn:active{transform:scale(.94)}
+.corner-btn svg{width:23px;height:23px;fill:currentColor;pointer-events:none}
+#btnMenu{left:14px;top:14px}
+#btnMenu.open{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);border-color:var(--md-sys-color-primary);z-index:50;pointer-events:none}
+/* UI详情按钮：未选中保持灰色，选中时变亮 */
+#btnDetails{right:14px;bottom:14px}
+#btnDetails.lit{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);border-color:var(--md-sys-color-primary)}
+.icon-btn{
+  position:relative;width:40px;height:40px;border-radius:50%;flex:0 0 auto;
+  display:grid;place-items:center;cursor:pointer;color:var(--md-sys-color-on-surface-variant);
+  transition:background .15s,color .15s;overflow:hidden;
+}
+.icon-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;transition:opacity .15s}
+.icon-btn:hover::after{opacity:var(--md-ref-state-layer-opacity-hover)}
+.icon-btn:active::after{opacity:var(--md-ref-state-layer-opacity-pressed)}
+.icon-btn.active{color:var(--md-sys-color-on-primary-container);background:var(--md-sys-color-primary-container)}
+.icon-btn.active::after{display:none}
+.icon-btn:disabled{opacity:.35;cursor:default}
+.icon-btn svg{width:21px;height:21px;fill:currentColor;pointer-events:none;position:relative}
+
+/* ---- 工作区：画布占满 ---- */
+.workspace{position:absolute;inset:0;overflow:hidden}
+
+/* ---- 侧边面板：悬浮抽屉 ---- */
+.panel{
+  background:var(--md-sys-color-surface-container-low);
+  display:flex;flex-direction:column;min-height:0;z-index:58;
+  position:absolute;top:0;bottom:0;
+  box-shadow:var(--elev-3);
+  transition:transform .24s cubic-bezier(.2,0,0,1);
+}
+.panel-left{left:0;width:min(300px,84vw);border-right:1px solid var(--md-sys-color-outline-variant);
+  transform:translateX(-104%)}
+.panel-left.open{transform:translateX(0)}
+/* UI详情面板：层级最高，呼出时不受任何悬浮 UI 遮挡 */
+.panel-right{right:0;width:min(320px,86vw);border-left:1px solid var(--md-sys-color-outline-variant);
+  transform:translateX(104%);z-index:90}
+.panel-right.open{transform:translateX(0)}
+.panel-head{display:flex;align-items:center;gap:6px;padding:12px 14px 8px;flex:0 0 auto}
+.panel-title{font-size:13px;font-weight:600;color:var(--md-sys-color-on-surface-variant);letter-spacing:.5px;text-transform:uppercase}
+/* 左上抽屉统一滚动容器：组件库与所有分组共用一条滚动轴 */
+.drawer-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 0 20px}
+.more-group{padding:8px 0;border-top:1px solid var(--md-sys-color-outline-variant)}
+.more-group:first-child{border-top:none;padding-top:0}
+.more-group h4{font-size:11px;font-weight:700;letter-spacing:.8px;color:var(--md-sys-color-primary);
+  text-transform:uppercase;margin-bottom:8px}
+.fn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fn-tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 3px;
+  border-radius:var(--md-sys-shape-corner-medium);background:var(--md-sys-color-surface-container-lowest);
+  border:1px solid var(--md-sys-color-outline-variant);font-size:11px;color:var(--md-sys-color-on-surface-variant);
+  cursor:pointer;text-align:center;transition:background .15s,border-color .15s}
+.fn-tile:hover{border-color:var(--md-sys-color-primary)}
+.fn-tile svg{width:19px;height:19px;fill:currentColor}
+.fn-tile.active{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);border-color:var(--md-sys-color-secondary)}
+.fn-tile:active{transform:scale(.96)}
+
+/* ---- 组件库 ---- */
+.lib-search{margin:4px 12px 10px;position:relative;flex:0 0 auto}
+.lib-search input{
+  width:100%;height:40px;border-radius:var(--md-sys-shape-corner-extra-large);
+  background:var(--md-sys-color-surface-container-highest);
+  padding:0 14px 0 38px;font-size:13px;
+  border:1px solid transparent;transition:border-color .15s;
+}
+.lib-search input:focus{border-color:var(--md-sys-color-primary)}
+.lib-search input::placeholder{color:var(--md-sys-color-on-surface-variant)}
+.lib-search svg{position:absolute;left:12px;top:11px;width:18px;height:18px;fill:var(--md-sys-color-on-surface-variant)}
+.tabs{display:flex;gap:4px;padding:0 12px 8px;overflow-x:auto;flex:0 0 auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:7px 12px;border-radius:var(--md-sys-shape-corner-full);font-size:12px;font-weight:500;
+  color:var(--md-sys-color-on-surface-variant);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.tab:hover{background:var(--md-sys-color-surface-container-highest)}
+.tab.active{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.lib-grid{flex:0 0 auto;overflow:visible;padding:0 12px 8px;display:grid;
+  grid-template-columns:repeat(2,1fr);gap:8px;align-content:start}
+.lib-item{
+  background:var(--md-sys-color-surface-container-lowest);
+  border:1px solid var(--md-sys-color-outline-variant);
+  border-radius:var(--md-sys-shape-corner-medium);
+  padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;
+  cursor:grab;user-select:none;transition:background .15s,border-color .15s,transform .1s,box-shadow .15s;
+  position:relative;overflow:hidden;
+}
+.lib-item:hover{border-color:var(--md-sys-color-primary);background:var(--md-sys-color-primary-container)}
+.lib-item:active{cursor:grabbing;transform:scale(.96)}
+.lib-item .glyph{width:38px;height:38px;display:grid;place-items:center;color:var(--md-sys-color-primary)}
+.lib-item .glyph svg{width:30px;height:30px;fill:currentColor}
+.lib-item .lbl{font-size:11px;color:var(--md-sys-color-on-surface-variant);text-align:center;line-height:1.2}
+.lib-item.flash{animation:flashIn .28s ease}
+@keyframes flashIn{0%{box-shadow:0 0 0 0 var(--md-sys-color-primary)}100%{box-shadow:0 0 0 10px transparent}}
+.lib-empty{grid-column:1/-1;text-align:center;color:var(--md-sys-color-on-surface-variant);padding:30px 10px;font-size:13px}
+
+/* ---- 画布区域：占满全屏 ---- */
+.canvas-area{position:absolute;inset:0;overflow:hidden;
+  background:var(--md-sys-color-surface-container-high);
+  background-image:radial-gradient(var(--md-sys-color-outline-variant) 1px,transparent 1px);
+  background-size:22px 22px;
+}
+.viewport{position:absolute;inset:0;overflow:hidden;touch-action:none}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.artboard{
+  position:absolute;background:var(--md-sys-color-surface-container-lowest);
+  box-shadow:var(--elev-2);overflow:hidden;
+}
+/* 画板背景图：位于所有图层之下 */
+.board-bg{position:absolute;inset:0;z-index:0;background-position:center;background-repeat:no-repeat;
+  background-size:cover;pointer-events:none}
+/* 网格 / 安全区 / 中心线 —— 叠加层 */
+.overlay-grid{position:absolute;inset:0;pointer-events:none;opacity:.5}
+.overlay-grid.on{background-image:linear-gradient(to right,var(--md-sys-color-outline-variant) 1px,transparent 1px),linear-gradient(to bottom,var(--md-sys-color-outline-variant) 1px,transparent 1px);background-size:16px 16px}
+.overlay-safe{position:absolute;pointer-events:none;border:1px dashed var(--md-sys-color-tertiary);opacity:.6;border-radius:6px}
+.overlay-center-v,.overlay-center-h{position:absolute;pointer-events:none;background:var(--md-sys-color-tertiary);opacity:.45}
+.overlay-center-v{top:0;bottom:0;width:1px;left:50%}
+.overlay-center-h{left:0;right:0;height:1px;top:50%}
+
+/* ---- 画布元素 ---- */
+.el{position:absolute;user-select:none;transform-origin:center;will-change:transform,left,top,width,height}
+.el.hidden-el{display:none}
+.el.locked-el{cursor:default}
+.el.selected{outline:2px solid var(--md-sys-color-primary);outline-offset:0}
+.el.multi-selected{outline:2px dashed var(--md-sys-color-primary)}
+.el:hover:not(.selected):not(.multi-selected):not(.editing){outline:1px solid var(--md-sys-color-primary)}
+.el.dragging{opacity:.85;z-index:9999!important}
+.el.snapping{outline:2px solid var(--md-sys-color-tertiary)}
+.el-text{cursor:text;white-space:pre-wrap;word-break:break-word;overflow:hidden}
+.el-text.editing{outline:2px solid var(--md-sys-color-primary);cursor:text;background:rgba(103,80,164,.04);
+  box-shadow:0 0 0 1px var(--md-sys-color-on-primary) inset;user-select:text;-webkit-user-select:text}
+.el-text.editing *::selection,.el-text::selection{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
+.el-inner{width:100%;height:100%;pointer-events:none;display:flex;overflow:hidden}
+.el-icon-overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.el-icon-overlay svg{width:42%;height:42%;fill:var(--md-sys-color-on-surface-variant);opacity:.6}
+/* 文本框辅助线 */
+.el-bounds-label{position:absolute;left:0;top:-18px;font-size:10px;color:var(--md-sys-color-primary);
+  background:var(--md-sys-color-on-primary);padding:1px 4px;border-radius:3px;white-space:nowrap;pointer-events:none}
+.baseline-guide{position:absolute;left:0;right:0;height:1px;background:var(--md-sys-color-tertiary);opacity:.6;pointer-events:none}
+
+/* ---- 选中控制框与手柄 ---- */
+.selection-box{position:absolute;pointer-events:none;z-index:10000}
+.selection-box .handle{position:absolute;width:12px;height:12px;border-radius:3px;
+  background:var(--md-sys-color-surface-container-lowest);border:2px solid var(--md-sys-color-primary);
+  pointer-events:auto;transform:translate(-50%,-50%)}
+.handle.nw{left:0;top:0;cursor:nwse-resize}
+.handle.n{left:50%;top:0;cursor:ns-resize}
+.handle.ne{left:100%;top:0;cursor:nesw-resize}
+.handle.e{left:100%;top:50%;cursor:ew-resize}
+.handle.se{left:100%;top:100%;cursor:nwse-resize}
+.handle.s{left:50%;top:100%;cursor:ns-resize}
+.handle.sw{left:0;top:100%;cursor:nesw-resize}
+.handle.w{left:0;top:50%;cursor:ew-resize}
+.handle.rot{left:50%;top:-24px;cursor:grab;border-radius:50%}
+.size-tag{position:absolute;right:0;bottom:-20px;background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);
+  font-size:10px;padding:2px 5px;border-radius:4px;white-space:nowrap;pointer-events:none}
+
+/* ---- 吸附参考线 ---- */
+.snap-line{position:absolute;background:var(--md-sys-color-error);pointer-events:none;z-index:10001}
+.snap-line.v{width:1px;top:-2000px;bottom:-2000px}
+.snap-line.h{height:1px;left:-2000px;right:-2000px}
+.marquee{position:absolute;background:rgba(103,80,164,.12);border:1px solid var(--md-sys-color-primary);z-index:9998;pointer-events:none}
+
+/* ---- 属性面板 ---- */
+.props{flex:1;min-height:0;overflow-y:auto;padding:4px 14px 20px}
+.props-empty{color:var(--md-sys-color-on-surface-variant);text-align:center;padding:40px 16px;font-size:13px;line-height:1.6}
+.prop-group{margin-bottom:14px}
+.prop-group-title{font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;
+  color:var(--md-sys-color-on-surface-variant);margin:10px 0 8px;display:flex;align-items:center;gap:6px}
+.prop-group-title::after{content:"";flex:1;height:1px;background:var(--md-sys-color-outline-variant)}
+.prop-row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.prop-field{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.prop-field label{font-size:11px;color:var(--md-sys-color-on-surface-variant)}
+.prop-input{
+  width:100%;height:36px;border-radius:var(--md-sys-shape-corner-small);
+  background:var(--md-sys-color-surface-container-highest);padding:0 9px;font-size:13px;
+  border:1px solid transparent;transition:border-color .15s;
+}
+.prop-input:focus{border-color:var(--md-sys-color-primary)}
+textarea.prop-input{height:70px;padding:8px 9px;resize:vertical;line-height:1.4}
+select.prop-input{cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%2349454F'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;padding-right:24px}
+input[type=color].prop-input{padding:2px;cursor:pointer;height:36px}
+input[type=range]{width:100%;accent-color:var(--md-sys-color-primary);height:20px;cursor:pointer}
+.range-val{font-size:11px;color:var(--md-sys-color-on-surface-variant);text-align:right}
+.seg{display:flex;background:var(--md-sys-color-surface-container-highest);border-radius:var(--md-sys-shape-corner-small);padding:2px;gap:2px}
+.seg button{flex:1;padding:6px 2px;border-radius:6px;font-size:12px;cursor:pointer;color:var(--md-sys-color-on-surface-variant);transition:background .15s}
+.seg button.active{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font-weight:600}
+.chip-actions{display:flex;flex-wrap:wrap;gap:6px}
+.action-chip{padding:7px 10px;border-radius:var(--md-sys-shape-corner-small);
+  background:var(--md-sys-color-surface-container-highest);font-size:12px;cursor:pointer;
+  display:flex;align-items:center;gap:5px;transition:background .15s}
+.action-chip:hover{background:var(--md-sys-color-surface-container-highest)}
+.action-chip:active{background:var(--md-sys-color-primary-container)}
+.action-chip svg{width:15px;height:15px;fill:var(--md-sys-color-on-surface-variant)}
+.action-chip.danger{color:var(--md-sys-color-error)}
+.switch-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;font-size:13px}
+.switch{width:40px;height:22px;border-radius:11px;background:var(--md-sys-color-outline);position:relative;cursor:pointer;transition:background .2s;flex:0 0 auto}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s,background .2s}
+.switch.on{background:var(--md-sys-color-primary)}
+.switch.on::after{transform:translateX(18px);background:var(--md-sys-color-on-primary)}
+/* ---- 颜色编辑：角色色芯片 / 十六进制 / 透明度 / 配色推荐 ---- */
+.cedit-block{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--md-sys-color-outline-variant)}
+.cedit-block:last-of-type{border-bottom:none}
+.color-role-row{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+.color-role-row .cr-label{width:44px;flex:0 0 44px;font-size:11px;color:var(--md-sys-color-on-surface-variant)}
+.color-role-row input[type=color]{width:34px;height:34px;flex:0 0 34px;border-radius:8px;
+  border:1px solid var(--md-sys-color-outline-variant);padding:2px;cursor:pointer;background:var(--md-sys-color-surface-container-lowest)}
+.color-role-row input.hex{flex:1;min-width:0;height:34px;border-radius:8px;
+  background:var(--md-sys-color-surface-container-highest);padding:0 8px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;
+  border:1px solid transparent;text-transform:uppercase}
+.color-role-row input.hex:focus{border-color:var(--md-sys-color-primary)}
+.color-role-row input.hex.invalid{border-color:var(--md-sys-color-error);color:var(--md-sys-color-error)}
+.role-chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
+.role-chip{display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:var(--md-sys-shape-corner-full);
+  background:var(--md-sys-color-surface-container-highest);font-size:10px;cursor:pointer;
+  border:1px solid transparent;transition:border-color .15s,background .15s}
+.role-chip:hover{border-color:var(--md-sys-color-primary)}
+.role-chip.chip-active{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);
+  border-color:var(--md-sys-color-primary)}
+.role-dot{width:12px;height:12px;border-radius:50%;border:1px solid var(--md-sys-color-outline-variant);flex:0 0 auto}
+.alpha-row{display:flex;align-items:center;gap:8px;margin:6px 0 2px}
+.alpha-row input[type=range]{flex:1}
+.alpha-row .alpha-val{font-size:11px;color:var(--md-sys-color-on-surface-variant);min-width:34px;text-align:right}
+.pal-rec{margin-top:6px;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-medium);
+  padding:10px;background:var(--md-sys-color-surface-container-lowest)}
+.pal-rec-title{font-size:12px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.pal-rec-title svg{width:16px;height:16px;fill:var(--md-sys-color-primary)}
+.pal-rec-desc{font-size:11px;color:var(--md-sys-color-on-surface-variant);line-height:1.5;margin-bottom:8px}
+.pal-swatch-row{display:flex;gap:4px;margin-bottom:8px}
+.pal-swatch{flex:1;height:34px;border-radius:8px;position:relative;border:1px solid var(--md-sys-color-outline-variant);
+  display:grid;place-items:center;cursor:pointer;overflow:hidden}
+.pal-swatch span{font-size:8px;opacity:0;transition:opacity .15s;padding:2px;background:rgba(0,0,0,.45);color:#fff;border-radius:4px}
+.pal-swatch:hover span{opacity:1}
+.pal-group{margin-bottom:10px;padding:9px;border:1px solid var(--md-sys-color-outline-variant);
+  border-radius:var(--md-sys-shape-corner-medium);background:var(--md-sys-color-surface-container-lowest)}
+.pal-group-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.pal-group-name{font-size:12px;font-weight:600}
+.pal-group-scene{font-size:10px;color:var(--md-sys-color-on-tertiary-container);
+  background:var(--md-sys-color-tertiary-container);padding:2px 7px;border-radius:var(--md-sys-shape-corner-full)}
+.contrast-warn{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--md-sys-color-error);
+  background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container);
+  padding:5px 8px;border-radius:8px;margin-top:6px}
+.contrast-ok{font-size:10px;color:var(--md-sys-color-tertiary)}
+.pal-btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pal-mini-btn{font-size:10px;padding:5px 8px;border-radius:var(--md-sys-shape-corner-full);cursor:pointer;
+  background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font-weight:600}
+.pal-mini-btn.outline{background:transparent;border:1px solid var(--md-sys-color-outline);color:var(--md-sys-color-primary)}
+.pal-mini-btn:active{transform:scale(.96)}
+
+/* ---- 右侧悬浮功能栏：常用功能成组，悬浮于画布右缘 ---- */
+.quick-rail{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:44;
+  display:flex;flex-direction:column;gap:5px;align-items:center;padding:7px 6px;
+  background:var(--md-sys-color-surface-container-high);border:1px solid var(--md-sys-color-outline-variant);
+  border-radius:var(--md-sys-shape-corner-extra-large);box-shadow:var(--elev-2)}
+.qrail-btn{width:44px;height:44px;border-radius:50%;position:relative;overflow:visible;flex:0 0 auto}
+.qrail-btn::after{z-index:-1}
+.qrail-btn.active{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.qrail-btn.rail-arrow{font-size:26px;font-weight:400;line-height:1}
+.qrail-sep{width:26px;height:1px;background:var(--md-sys-color-outline-variant);margin:2px 0}
+/* 点击展开的名称标签，指向按钮 */
+.qrail-label{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%) translateX(6px);
+  background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);
+  font-size:12px;font-weight:600;white-space:nowrap;padding:6px 12px;border-radius:var(--md-sys-shape-corner-small);
+  box-shadow:var(--elev-2);opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:1}
+.qrail-label::after{content:"";position:absolute;left:100%;top:50%;transform:translateY(-50%);
+  border:6px solid transparent;border-left-color:var(--md-sys-color-primary)}
+.qrail-btn.show-label .qrail-label{opacity:1;transform:translateY(-50%) translateX(0)}
+
+/* ---- 对话框 ---- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:grid;place-items:center;padding:16px;animation:fadeIn .15s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.dialog{background:var(--md-sys-color-surface-container-high);border-radius:var(--md-sys-shape-corner-extra-large);
+  width:100%;max-width:520px;max-height:86dvh;display:flex;flex-direction:column;box-shadow:var(--elev-3);animation:dialogIn .2s cubic-bezier(.2,0,0,1)}
+@keyframes dialogIn{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
+.dialog-head{padding:22px 24px 10px;font-size:20px;font-weight:600}
+.dialog-body{padding:0 24px 16px;overflow-y:auto;font-size:13px;line-height:1.6}
+.dialog-actions{padding:12px 16px 20px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.btn{padding:10px 20px;border-radius:var(--md-sys-shape-corner-full);font-size:13px;font-weight:600;cursor:pointer;transition:background .15s;position:relative;overflow:hidden}
+.btn.text{color:var(--md-sys-color-primary)}
+.btn.text:hover{background:rgba(103,80,164,.08)}
+.btn.filled{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
+.btn.filled:hover{filter:brightness(1.08)}
+.btn.tonal{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+.btn:active{transform:scale(.97)}
+.dialog-body pre{background:var(--md-sys-color-surface-container-lowest);border-radius:10px;padding:12px;
+  overflow:auto;font-size:11px;line-height:1.5;font-family:ui-monospace,Menlo,Consolas,monospace;max-height:46dvh;white-space:pre-wrap;word-break:break-all}
+.dialog-body textarea.code{width:100%;height:40dvh;background:var(--md-sys-color-surface-container-lowest);
+  border-radius:10px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.5;resize:vertical}
+.tpl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+.tpl-card{border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-medium);
+  padding:14px;cursor:pointer;text-align:center;transition:background .15s,border-color .15s}
+.tpl-card:hover{border-color:var(--md-sys-color-primary);background:var(--md-sys-color-primary-container)}
+.tpl-card .tpl-ico{font-size:26px;margin-bottom:6px}
+.tpl-card .tpl-name{font-size:13px;font-weight:600}
+.tpl-card .tpl-desc{font-size:11px;color:var(--md-sys-color-on-surface-variant);margin-top:3px}
+.field-row{margin-bottom:12px}
+.field-row label{display:block;font-size:12px;color:var(--md-sys-color-on-surface-variant);margin-bottom:5px}
+
+/* ---- 上下文菜单 ---- */
+.ctx-menu{position:fixed;z-index:120;background:var(--md-sys-color-surface-container-high);
+  border-radius:var(--md-sys-shape-corner-medium);box-shadow:var(--elev-2);padding:6px;min-width:170px;animation:fadeIn .12s}
+.ctx-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;font-size:13px;cursor:pointer;transition:background .12s}
+.ctx-item:hover{background:var(--md-sys-color-surface-container-highest)}
+.ctx-item svg{width:17px;height:17px;fill:var(--md-sys-color-on-surface-variant)}
+.ctx-item.danger{color:var(--md-sys-color-error)}
+.ctx-item.danger svg{fill:var(--md-sys-color-error)}
+.ctx-sep{height:1px;background:var(--md-sys-color-outline-variant);margin:5px 4px}
+
+/* ---- 圆角样式预设面板 ---- */
+.radius-panel{position:fixed;z-index:130;background:var(--md-sys-color-surface-container-high);
+  border-radius:var(--md-sys-shape-corner-large);box-shadow:var(--elev-3);padding:12px;
+  width:min(330px,90vw);max-height:72dvh;overflow-y:auto;animation:fadeIn .14s}
+.rp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.rp-title{font-size:15px;font-weight:600;color:var(--md-sys-color-on-surface)}
+.rp-hint{font-size:11px;color:var(--md-sys-color-on-surface-variant);margin-bottom:10px;line-height:1.5}
+.rp-group{margin-bottom:12px}
+.rp-group h4{font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--md-sys-color-primary);
+  text-transform:uppercase;margin-bottom:7px}
+.rp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rp-item{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 3px 7px;
+  border-radius:var(--md-sys-shape-corner-medium);background:var(--md-sys-color-surface-container-lowest);
+  border:1px solid var(--md-sys-color-outline-variant);cursor:pointer;transition:border-color .14s,background .14s,transform .1s}
+.rp-item:hover{border-color:var(--md-sys-color-primary);background:var(--md-sys-color-primary-container)}
+.rp-item:active{transform:scale(.96)}
+.rp-prev{width:46px;height:38px;display:grid;place-items:center}
+.rp-prev i{display:block;width:34px;height:30px;background:var(--md-sys-color-primary);
+  border:2px solid var(--md-sys-color-on-primary-container)}
+.rp-lbl{font-size:10px;color:var(--md-sys-color-on-surface-variant);text-align:center;line-height:1.2}
+
+/* ---- Toast ---- */
+.toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%) translateY(20px);
+  background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);
+  padding:12px 20px;border-radius:var(--md-sys-shape-corner-small);font-size:13px;box-shadow:var(--elev-2);
+  z-index:200;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---- 滚动条 ---- */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--md-sys-color-outline-variant);border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---- 响应式：手机（画布始终占满，浮层尺寸微调） ---- */
+@media(max-width:760px){
+  .panel-left{width:86vw;max-width:320px}
+  .panel-right{width:90vw;max-width:360px}
+  .zoom-ctrl .zoom-val{min-width:38px}
+  .qrail-btn{width:40px;height:40px}
+  .hide-mobile{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- 工作区：画布占满全屏 -->
+  <div class="workspace" id="workspace">
+
+    <!-- 画布：填满整个视口 -->
+    <main class="canvas-area" id="canvasArea">
+      <div class="viewport" id="viewport">
+        <div class="stage" id="stage">
+          <div class="artboard" id="artboard">
+            <div class="board-bg" id="boardBg"></div>
+            <div class="overlay-grid" id="overlayGrid"></div>
+            <div class="overlay-safe" id="overlaySafe"></div>
+            <div class="overlay-center-v" id="overlayCV"></div>
+            <div class="overlay-center-h" id="overlayCH"></div>
+            <div id="layerRoot" style="position:absolute;inset:0"></div>
+            <div id="guideRoot" style="position:absolute;inset:0;pointer-events:none"></div>
+            <div class="selection-box" id="selBox" hidden></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 左上：低频功能抽屉呼出按钮（与右下 UI 详情同款圆形） -->
+      <button class="corner-btn" id="btnMenu" title="更多功能" aria-label="更多功能">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>
+      </button>
+
+      <!-- 右侧悬浮栏：常用功能成组 -->
+      <nav class="quick-rail" id="quickRail" aria-label="常用功能">
+        <button class="icon-btn qrail-btn" data-tool="select" title="选择"><span class="qrail-label">选择</span><svg viewBox="0 0 24 24"><path d="M4 2l16 10-7 1 3 7-3 1-3-7-6 4z"/></svg></button>
+        <button class="icon-btn qrail-btn" data-tool="hand" title="平移"><span class="qrail-label">平移</span><svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 012 2v6h1V5a2 2 0 014 0v7h1V8a2 2 0 014 0v7c0 4-3 7-7 7h-2c-3 0-5-1.5-6.5-3.5L3 14a2 2 0 013-2.6l3 3V4a2 2 0 012-2z"/></svg></button>
+        <button class="icon-btn qrail-btn" data-tool="text" title="文字"><span class="qrail-label">文字</span><svg viewBox="0 0 24 24"><path d="M5 4h14v3h-6v13H9V7H5z"/></svg></button>
+        <div class="qrail-sep"></div>
+        <button class="icon-btn qrail-btn rail-arrow" id="btnUndo" title="上一步 (Ctrl+Z)"><span class="qrail-label">上一步</span>←</button>
+        <button class="icon-btn qrail-btn rail-arrow" id="btnRedo" title="下一步 (Ctrl+Shift+Z)"><span class="qrail-label">下一步</span>→</button>
+        <div class="qrail-sep"></div>
+        <button class="icon-btn qrail-btn" id="btnFit" title="适应屏幕"><span class="qrail-label">适应屏幕</span><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
+        <button class="icon-btn qrail-btn" id="btnBg" title="背景图"><span class="qrail-label">背景图</span><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm2 2v8.6l4.5-4.5 3 3 3.5-3.5L19 14.6V7zm11.5 1.5a2 2 0 110 4 2 2 0 010-4z"/></svg></button>
+        <button class="icon-btn qrail-btn" id="btnRadius" title="圆角样式"><span class="qrail-label">圆角样式</span><svg viewBox="0 0 24 24"><path d="M4 4h7v3H7v4H4zm9 0h7v7h-3V7h-4zm7 9v7h-7v-3h4v-4zm-16 4h4v3H4z"/></svg></button>
+      </nav>
+
+      <!-- 右下：UI 详情按钮（未选中灰，选中变亮） -->
+      <button class="corner-btn" id="btnDetails" title="UI 详情" aria-label="UI 详情">
+        <svg viewBox="0 0 24 24"><path d="M4 6h10v2H4zm0 5h16v2H4zm0 5h11v2H4zm13-8l3 3-3 3-3-3z"/></svg>
+      </button>
+    </main>
+
+    <!-- 左侧抽屉：组件库 + 低频功能 + 画板/缩放 -->
+    <aside class="panel panel-left" id="panelLeft">
+      <div class="panel-head"><span class="panel-title">组件与更多</span><span style="flex:1"></span>
+        <button class="icon-btn" id="btnCloseLeft" style="width:32px;height:32px" title="收起">
+          <svg viewBox="0 0 24 24"><path d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>
+        </button>
+      </div>
+      <div class="drawer-scroll">
+        <div class="lib-search">
+          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 10-.7.7l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/></svg>
+          <input type="text" id="libSearch" placeholder="搜索组件…" autocomplete="off">
+        </div>
+        <div class="tabs" id="libTabs"></div>
+        <div class="lib-grid" id="libGrid"></div>
+
+        <div class="more-group">
+          <h4>画板</h4>
+          <div class="board-tabs" id="boardTabs"></div>
+          <div class="zoom-ctrl" style="justify-content:center;margin-top:6px">
+            <button class="icon-btn" id="btnZoomOut" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button>
+            <span class="zoom-val" id="zoomVal" title="点击适应屏幕">100%</span>
+            <button class="icon-btn" id="btnZoomIn" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+          </div>
+        </div>
+
+        <div class="more-group">
+          <h4>视图</h4>
+          <div class="fn-grid">
+            <div class="fn-tile" id="fnGrid"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8zm2 2v4h4v-4z"/></svg>网格</div>
+            <div class="fn-tile" id="fnGuides"><svg viewBox="0 0 24 24"><path d="M11 2h2v20h-2zM2 11h20v2H2z"/></svg>参考线</div>
+            <div class="fn-tile" id="fnReference"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.7 7.6 1 12c1.7 4.4 6 7.5 11 7.5s9.3-3.1 11-7.5c-1.7-4.4-6-7.5-11-7.5zm0 12.5a5 5 0 110-10 5 5 0 010 10z"/></svg>参考模式</div>
+          </div>
+        </div>
+
+        <div class="more-group">
+          <h4>设计</h4>
+          <div class="fn-grid">
+            <div class="fn-tile" id="fnPalette"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.5A3.5 3.5 0 0021 11c0-4.4-4-8-9-8z"/></svg>智能配色</div>
+            <div class="fn-tile" id="fnTemplate"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6h5v5H6zm7 0h5v5h-5zM6 13h5v5H6z" opacity=".6"/></svg>生成草图</div>
+            <div class="fn-tile" id="fnBg"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm2 2v8.6l4.5-4.5 3 3 3.5-3.5L19 14.6V7z"/></svg>背景图</div>
+          </div>
+        </div>
+
+        <div class="more-group">
+          <h4>工程</h4>
+          <div class="fn-grid">
+            <div class="fn-tile" id="fnExport"><svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5zM12 2L7 9h3v7h4V9h3z"/></svg>导出</div>
+            <div class="fn-tile" id="fnImport"><svg viewBox="0 0 24 24"><path d="M5 4h14v2H5zM12 20l5-7h-3V6h-4v7H7z"/></svg>导入</div>
+            <div class="fn-tile" id="fnRestore"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 11-5 5H5a7 7 0 107-7z"/></svg>默认色</div>
+            <div class="fn-tile" id="fnClear"><svg viewBox="0 0 24 24"><path d="M6 7h12M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2"/></svg>清空画布</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- UI 详情面板：z-index 最高，呼出时不被任何 UI 遮挡 -->
+    <aside class="panel panel-right" id="panelRight">
+      <div class="panel-head"><span class="panel-title">UI 详情</span><span style="flex:1"></span>
+        <button class="icon-btn" id="btnCloseRight" style="width:32px;height:32px" title="收起">
+          <svg viewBox="0 0 24 24"><path d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>
+        </button>
+      </div>
+      <div class="props" id="propsPanel"></div>
+    </aside>
+
+  </div>
+
+</div>
+
+<!-- 通用对话框容器 -->
+<div id="dialogHost"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+ * 墨方 · 轻量 UI 设计器 —— 单文件实现
+ * 纯原生 HTML/CSS/JS，无任何第三方依赖。
+ * DOM/CSS 渲染图层（便于文字编辑与属性操作），localStorage 持久化。
+ * ===================================================================== */
+(() => {
+'use strict';
+
+/* ---------- 基础工具 ---------- */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const uid = () => 'e_' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const deepClone = o => JSON.parse(JSON.stringify(o));
+const debounce = (fn,ms) => { let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; };
+
+/* ---------- SVG 图标库（内联，无外部依赖） ---------- */
+const ICONS = {
+  rect:'<rect x="4" y="4" width="16" height="16" rx="2"/>',
+  circle:'<circle cx="12" cy="12" r="8"/>',
+  ellipse:'<ellipse cx="12" cy="12" rx="10" ry="6"/>',
+  line:'<path d="M4 18L20 6" stroke="currentColor" stroke-width="2" fill="none"/>',
+  triangle:'<path d="M12 4L21 20H3z"/>',
+  arrow:'<path d="M4 12h12V7l5 5-5 5v-5H4z"/>',
+  button:'<rect x="3" y="7" width="18" height="10" rx="5"/>',
+  input:'<rect x="3" y="7" width="18" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>',
+  card:'<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9h12M6 13h8" stroke="currentColor" stroke-width="1.5"/>',
+  listitem:'<circle cx="7" cy="12" r="3"/><path d="M13 9h7M13 15h7" stroke="currentColor" stroke-width="2"/>',
+  avatar:'<circle cx="12" cy="9" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+  icon:'<path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/>',
+  chip:'<rect x="2" y="7" width="20" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="12" r="2"/>',
+  switch:'<rect x="2" y="7" width="20" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="3"/>',
+  progress:'<rect x="2" y="10" width="20" height="4" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="10" width="12" height="4" rx="2"/>',
+  bottomnav:'<rect x="2" y="3" width="20" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 18h14" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="15" r="1.5"/><circle cx="12" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/>',
+  topbar:'<rect x="2" y="3" width="20" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 8h20" stroke="currentColor" stroke-width="1.5"/><path d="M5 5.5h5" stroke="currentColor" stroke-width="1.5"/>',
+  dialog:'<rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9h10M7 13h6" stroke="currentColor" stroke-width="1.5"/><path d="M14 17h3" stroke="currentColor" stroke-width="2"/>',
+  sheet:'<rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="12" width="18" height="9" rx="2"/><path d="M10 5.5h4" stroke="currentColor" stroke-width="1.5"/>',
+  tabs:'<path d="M2 8h6v14H2zm8 0h6v14h-6z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 5h20" stroke="currentColor" stroke-width="2"/>',
+  imgrect:'<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="2"/><path d="M5 17l5-5 3 3 3-2 3 4" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  imgcircle:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="2"/><path d="M6 16l4-4 3 3 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  imgicon:'<rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2"/>',
+  title:'<path d="M4 6V4h16v2M12 4v16M9 20h6" stroke="currentColor" stroke-width="2" fill="none"/>',
+  subtitle:'<path d="M4 6h16M4 11h12M4 16h9" stroke="currentColor" stroke-width="2" fill="none"/>',
+  body:'<path d="M4 5h16M4 10h16M4 15h16M4 20h11" stroke="currentColor" stroke-width="1.8" fill="none"/>',
+  caption:'<path d="M4 8h16M4 13h14M4 18h9" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  label:'<rect x="3" y="8" width="18" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 12h6" stroke="currentColor" stroke-width="2"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h3" fill="none" stroke="currentColor" stroke-width="2"/>',
+  paste:'<rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 4V2h6v2" stroke="currentColor" stroke-width="2"/>',
+  del:'<path d="M6 7h12M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="6" y="7" width="12" height="2"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="2"/>',
+  hide:'<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3"/>',
+  up:'<path d="M12 4l6 6h-4v10h-4V10H6z"/>',
+  down:'<path d="M12 20l-6-6h4V4h4v10h4z"/>',
+  top:'<path d="M4 3h16v3H4zm4 7h4v10h-4zm8 0h4v6h-4z"/>',
+  bottom:'<path d="M4 18h16v3H4zM8 4h4v10H8zm8 4h4v6h-4z"/>'
+};
+const svgIcon = (name,sz=30) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}">${ICONS[name]||ICONS.rect}</svg>`;
+
+/* ---------- 组件库定义 ---------- */
+const LIB_GROUPS = [
+  { key:'recent', name:'最近' },
+  { key:'shape', name:'形状' },
+  { key:'ui', name:'UI 组件' },
+  { key:'image', name:'图片占位' },
+  { key:'text', name:'文字' }
+];
+/* 每个组件: type, name, group, w, h, 额外默认属性 */
+const COMPONENTS = [
+  // 形状
+  {type:'rect',name:'矩形',group:'shape',w:120,h:80},
+  {type:'circle',name:'圆形',group:'shape',w:90,h:90},
+  {type:'ellipse',name:'椭圆',group:'shape',w:120,h:70},
+  {type:'line',name:'线段',group:'shape',w:120,h:2},
+  {type:'triangle',name:'三角形',group:'shape',w:100,h:90},
+  {type:'arrow',name:'箭头',group:'shape',w:120,h:40},
+  // UI 组件
+  {type:'button',name:'按钮',group:'ui',w:140,h:48,text:'按钮',fill:'#6750A4',color:'#FFFFFF',radius:24,fontSize:16,fontWeight:600},
+  {type:'input',name:'输入框',group:'ui',w:200,h:48,text:'请输入…',radius:8,fill:'#E7E0EC',color:'#49454F',fontSize:14},
+  {type:'card',name:'卡片',group:'ui',w:200,h:120,radius:16,fill:'#FFFFFF',stroke:'#E7E0EC',strokeWidth:1},
+  {type:'listitem',name:'列表项',group:'ui',w:240,h:64,text:'列表项标题',radius:4,fill:'#FFFFFF',fontSize:15},
+  {type:'avatar',name:'头像',group:'ui',w:56,h:56,radius:28,fill:'#EADDFF'},
+  {type:'icon',name:'图标占位',group:'ui',w:48,h:48,radius:8,fill:'#E8DEF8'},
+  {type:'chip',name:'标签',group:'ui',w:90,h:32,text:'标签',radius:16,fill:'#E8DEF8',color:'#1D192B',fontSize:13},
+  {type:'switch',name:'开关',group:'ui',w:52,h:32,radius:16,fill:'#6750A4'},
+  {type:'progress',name:'进度条',group:'ui',w:180,h:8,radius:4,fill:'#E7E0EC'},
+  {type:'bottomnav',name:'底部导航',group:'ui',w:360,h:64,fill:'#FFFFFF'},
+  {type:'topbar',name:'顶部应用栏',group:'ui',w:360,h:64,text:'页面标题',fill:'#6750A4',color:'#FFFFFF',fontSize:20,fontWeight:600},
+  {type:'dialog',name:'弹窗',group:'ui',w:260,h:160,text:'对话框标题',radius:28,fill:'#FFFFFF',fontSize:18,fontWeight:600},
+  {type:'sheet',name:'底部弹层',group:'ui',w:360,h:220,text:'底部弹层',radius:28,fill:'#FFFFFF',fontSize:18,fontWeight:600},
+  {type:'tabs',name:'标签页',group:'ui',w:360,h:48,text:'标签一',fill:'#FFFFFF',fontSize:14},
+  // 图片占位
+  {type:'imgrect',name:'矩形占位',group:'image',w:160,h:110,radius:8,fill:'#E7E0EC'},
+  {type:'imgcircle',name:'圆形占位',group:'image',w:90,h:90,radius:45,fill:'#E7E0EC'},
+  {type:'imgicon',name:'带图标占位',group:'image',w:120,h:120,radius:12,fill:'#E7E0EC'},
+  // 文字（预置样式）
+  {type:'text',name:'标题',group:'text',w:200,h:42,text:'标题文字',fontSize:28,fontWeight:700,color:'#1D1B20'},
+  {type:'text',name:'副标题',group:'text',w:200,h:32,text:'副标题文字',fontSize:20,fontWeight:600,color:'#1D1B20'},
+  {type:'text',name:'正文',group:'text',w:200,h:28,text:'这是一段正文文字',fontSize:15,fontWeight:400,color:'#1D1B20'},
+  {type:'text',name:'标签',group:'text',w:120,h:24,text:'标签文字',fontSize:12,fontWeight:500,color:'#49454F'},
+  {type:'text',name:'按钮文字',group:'text',w:120,h:26,text:'按钮文字',fontSize:15,fontWeight:600,color:'#6750A4'},
+  {type:'text',name:'说明文字',group:'text',w:200,h:24,text:'辅助说明信息',fontSize:12,fontWeight:400,color:'#79747E'}
+];
+const COMP_MAP = Object.fromEntries(COMPONENTS.map(c=>[c.type+'_'+c.name,c]));
+
+/* ---------- 默认画板尺寸 ---------- */
+const PRESETS = [
+  {name:'360 × 800',w:360,h:800},
+  {name:'390 × 844',w:390,h:844},
+  {name:'412 × 915',w:412,h:915}
+];
+
+/* ---------- 默认状态 ---------- */
+function makeLayer(type,x,y,over={}){
+  const base = {
+    id:uid(), type, x:Math.round(x), y:Math.round(y), w:100, h:60,
+    rotation:0, opacity:1, locked:false, hidden:false, z:0,
+    radius:0, fill:'#E7E0EC', stroke:'', strokeWidth:0,
+    // 文字相关
+    text:'', fontFamily:'Roboto, "PingFang SC", sans-serif', fontSize:16,
+    fontWeight:400, color:'#1D1B20', textAlign:'left', lineHeight:1.4,
+    letterSpacing:0, autoWrap:true, maxWidth:0, showBounds:false
+  };
+  return Object.assign(base,over);
+}
+function makeBoard(w=390,h=844,name){
+  return { id:uid(), name:name||`页面 ${Date.now().toString().slice(-4)}`, w, h, layers:[], bgImage:null };
+}
+function defaultState(){
+  const b = makeBoard(390,844,'首页');
+  return {
+    version:1,
+    boards:[b],
+    activeBoardId:b.id,
+    settings:{
+      theme:'light', grid:true, guides:true, safeArea:false, reference:false,
+      showBounds:false, snap:true, zoom:1
+    },
+    recent:[]
+  };
+}
+
+/* ---------- 状态 / 历史 / 持久化 ---------- */
+const STORAGE_KEY='mofang_ui_designer_v1';
+let state = loadState() || defaultState();
+let undoStack=[], redoStack=[];
+const MAX_HISTORY=60;
+let selection=[];          // 选中的图层 id
+let tool='select';         // select | hand | text
+let activeCat='recent';
+let clipboard=[];
+let editLayerId=null;      // 正在编辑文字的图层 id
+let interaction=null;      // 当前交互状态
+
+function loadState(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw) return null;
+    const s=JSON.parse(raw);
+    if(!s.boards||!Array.isArray(s.boards)||!s.boards.length) return null;
+    if(!s.settings) s.settings=defaultState().settings;
+    return s;
+  }catch(e){ console.warn('读取本地数据失败',e); return null; }
+}
+const persist = debounce(()=>{
+  try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }
+  catch(e){ toast('本地存储写入失败'); }
+},250);
+function commit(){ persist(); }
+
+function pushHistory(){
+  undoStack.push(deepClone(state));
+  if(undoStack.length>MAX_HISTORY) undoStack.shift();
+  redoStack.length=0;
+  updateHistoryUI();
+}
+function undo(){
+  if(!undoStack.length){ toast('没有可撤销的操作'); return; }
+  exitTextEdit(true);
+  redoStack.push(deepClone(state));
+  state=undoStack.pop();
+  afterStateSwap();
+  toast('已撤销');
+}
+function redo(){
+  if(!redoStack.length){ toast('没有可重做的操作'); return; }
+  exitTextEdit(true);
+  undoStack.push(deepClone(state));
+  state=redoStack.pop();
+  afterStateSwap();
+  toast('已重做');
+}
+function afterStateSwap(){
+  // 修正选中项（可能已不存在）
+  const ids=new Set(currentBoard().layers.map(l=>l.id));
+  selection=selection.filter(id=>ids.has(id));
+  if(!state.boards.find(b=>b.id===state.activeBoardId)) state.activeBoardId=state.boards[0].id;
+  applyTheme();
+  renderAll();
+  commit();
+  updateHistoryUI();
+}
+function updateHistoryUI(){
+  $('#btnUndo').disabled=!undoStack.length;
+  $('#btnRedo').disabled=!redoStack.length;
+}
+
+/* ---------- 当前画板 / 图层访问 ---------- */
+function currentBoard(){ return state.boards.find(b=>b.id===state.activeBoardId)||state.boards[0]; }
+function getLayer(id){ return currentBoard().layers.find(l=>l.id===id); }
+function sortedLayers(){ return currentBoard().layers.slice().sort((a,b)=>a.z-b.z); }
+
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+/* ---------- 主题：固定亮色 ---------- */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme','light');
+  const meta=document.querySelector('meta[name=theme-color]');
+  if(meta) meta.setAttribute('content','#6750A4');
+}
+
+/* =====================================================================
+ * 渲染系统
+ * ===================================================================== */
+const elCache = new Map();   // id -> DOM 元素，增量更新避免全量重建
+
+function renderAll(){
+  renderCanvas();
+  renderLayers();
+  renderSelection();
+  renderBoardTabs();
+  renderProps();
+  updateToolUI();
+  updateSettingsUI();
+}
+
+/* ---- 画布与视口变换 ---- */
+let view = { scale:1, panX:0, panY:0 };
+function renderCanvas(){
+  const b=currentBoard();
+  const art=$('#artboard');
+  art.style.width=b.w+'px'; art.style.height=b.h+'px';
+  view.scale = state.settings.zoom || 1;
+  applyViewTransform();
+  // 叠加层
+  $('#overlayGrid').classList.toggle('on', !!state.settings.grid);
+  $('#overlaySafe').classList.toggle('hidden-el', !state.settings.safeArea);
+  if(state.settings.safeArea){
+    const s=$('#overlaySafe');
+    s.style.left='14px'; s.style.top='14px'; s.style.right='14px'; s.style.bottom='14px';
+  }
+  $('#overlayCV').classList.toggle('hidden-el', !state.settings.guides);
+  $('#overlayCH').classList.toggle('hidden-el', !state.settings.guides);
+  $('#zoomVal').textContent=Math.round(view.scale*100)+'%';
+  art.style.filter = state.settings.reference ? 'saturate(.25) opacity(.85)' : '';
+  // 背景图（画板级，位于所有图层之下）
+  const bgEl=$('#boardBg');
+  if(bgEl){ bgEl.style.backgroundImage=b.bgImage?`url("${b.bgImage}")`:'none'; }
+}
+function applyViewTransform(){
+  $('#stage').style.transform=`translate(${view.panX}px,${view.panY}px) scale(${view.scale})`;
+  $('#zoomVal').textContent=Math.round(view.scale*100)+'%';
+}
+/* 画板在屏幕中的位置（含 transform） */
+function artboardRect(){ return $('#artboard').getBoundingClientRect(); }
+/* 屏幕坐标 -> 画板坐标 */
+function toBoardXY(clientX,clientY){
+  const r=artboardRect();
+  return { x:(clientX-r.left)/view.scale, y:(clientY-r.top)/view.scale };
+}
+/* 适应屏幕 */
+function fitToScreen(){
+  const b=currentBoard();
+  const area=$('#canvasArea').getBoundingClientRect();
+  // 画布占满全屏：仅预留右侧悬浮栏与两侧圆钮的安全宽度，画板尽量放大
+  const pad=window.innerWidth<760?30:64;
+  const railReserve=64;
+  const usableW=Math.max(120,area.width-pad-railReserve);
+  const usableH=Math.max(120,area.height-pad);
+  const s=Math.min(usableW/b.w,usableH/b.h,2.2);
+  view.scale=clamp(s,.15,3);
+  state.settings.zoom=view.scale;
+  view.panX=(area.width-b.w*view.scale)/2-railReserve/2;
+  view.panY=(area.height-b.h*view.scale)/2;
+  applyViewTransform(); commit();
+}
+/* 以屏幕某点为中心缩放 */
+function zoomAt(clientX,clientY,newScale){
+  const area=$('#canvasArea').getBoundingClientRect();
+  newScale=clamp(newScale,.15,3);
+  const px=clientX-area.left, py=clientY-area.top;
+  const bx=(px-view.panX)/view.scale, by=(py-view.panY)/view.scale;
+  view.panX=px-bx*newScale; view.panY=py-by*newScale;
+  view.scale=newScale; state.settings.zoom=newScale;
+  applyViewTransform(); commit();
+}
+
+/* ---- 图层渲染（增量） ---- */
+function renderLayers(){
+  const root=$('#layerRoot');
+  const layers=currentBoard().layers;
+  const ids=new Set(layers.map(l=>l.id));
+  // 删除已不存在的
+  elCache.forEach((el,id)=>{ if(!ids.has(id)){ el.remove(); elCache.delete(id); } });
+  // 新增或更新
+  layers.forEach(l=>{
+    let el=elCache.get(l.id);
+    if(!el){
+      el=document.createElement('div');
+      el.dataset.id=l.id;
+      root.appendChild(el);
+      elCache.set(l.id,el);
+      bindElementEvents(el,l.id);
+    }
+    applyLayerToEl(el,l);
+  });
+}
+function applyLayerToEl(el,l){
+  el.className='el'+(l.hidden?' hidden-el':'')+(l.locked?' locked-el':'')+
+    (selection.includes(l.id)?(selection.length>1?' multi-selected':' selected'):'')+
+    (l.type==='text'?' el-text':'')+(editLayerId===l.id?' editing':'')+
+    (l.dragging?' dragging':'')+(l.snapping?' snapping':'');
+  el.style.left=l.x+'px'; el.style.top=l.y+'px';
+  el.style.width=l.w+'px'; el.style.height=l.h+'px';
+  el.style.opacity=l.opacity;
+  el.style.zIndex=(l.z+2);
+  el.style.transform=l.rotation?`rotate(${l.rotation}deg)`:'';
+  el.style.pointerEvents = state.settings.reference ? 'none' : (l.hidden?'none':'auto');
+  // 文本样式基础（仅文字类型直接套用到元素）
+  if(l.type==='text'){
+    el.style.fontFamily=l.fontFamily;
+    el.style.fontSize=l.fontSize+'px';
+    el.style.fontWeight=l.fontWeight;
+    el.style.color=l.color;
+    el.style.textAlign=l.textAlign;
+    el.style.lineHeight=l.lineHeight;
+    el.style.letterSpacing=(l.letterSpacing||0)+'px';
+    el.style.whiteSpace=l.autoWrap?'pre-wrap':'pre';
+    el.style.maxWidth=l.maxWidth?l.maxWidth+'px':'none';
+    el.style.background=l.radius?l.fill:'transparent';
+    el.style.borderRadius=(l.radius||0)+'px';
+    if(el.textContent!==l.text && editLayerId!==l.id) el.textContent=l.text;
+    el.contentEditable = (editLayerId===l.id)?'true':'false';
+    el.spellcheck=false;
+  } else {
+    el.innerHTML=buildInner(l);
+  }
+  // 文字边界与基线
+  const oldGuide=el.querySelector(':scope > .el-bounds-label');
+  if(oldGuide) oldGuide.remove();
+  const oldBase=el.querySelector(':scope > .baseline-guide');
+  if(oldBase) oldBase.remove();
+  if(l.type==='text' && (l.showBounds||state.settings.showBounds)){
+    const lab=document.createElement('div'); lab.className='el-bounds-label';
+    lab.textContent=`${Math.round(l.w)}×${Math.round(l.h)}`;
+    el.appendChild(lab);
+    const bl=document.createElement('div'); bl.className='baseline-guide';
+    bl.style.top=(l.fontSize*l.lineHeight)+'px';
+    el.appendChild(bl);
+  }
+}
+
+/* 生成组件内部 HTML（DOM/CSS 实现，便于属性控制） */
+function buildInner(l){
+  const f=l.fill||'transparent', c=l.color||'#1D1B20', r=(l.radius||0)+'px';
+  const t=esc(l.text||'');
+  const fs=(l.fontSize||14)+'px', fw=l.fontWeight||400;
+  const st=l.stroke?`border:${l.strokeWidth||1}px solid ${l.stroke};`:'';
+  const baseBg=`background:${f};${st}border-radius:${r};`;
+  switch(l.type){
+    case 'rect': return `<div style="position:absolute;inset:0;${baseBg}"></div>`;
+    case 'circle': case 'ellipse': case 'avatar':
+      return `<div style="position:absolute;inset:0;background:${f};${st}border-radius:50%"></div>`;
+    case 'line': return `<div style="position:absolute;left:0;right:0;top:50%;height:${Math.max(1,l.strokeWidth||l.h||2)}px;background:${f};transform:translateY(-50%)"></div>`;
+    case 'triangle':
+      return `<div style="position:absolute;inset:0;background:${f};clip-path:polygon(50% 0,100% 100%,0 100%)"></div>`;
+    case 'arrow':
+      return `<svg viewBox="0 0 24 24" style="position:absolute;inset:0;width:100%;height:100%" preserveAspectRatio="none"><path d="M1 12h15V6l7 6-7 6v-6H1z" fill="${f}"/></svg>`;
+    case 'button':
+      return `<div style="position:absolute;inset:0;background:${f};border-radius:${r};display:grid;place-items:center;color:${c};font-size:${fs};font-weight:${fw}">${t}</div>`;
+    case 'input':
+      return `<div style="position:absolute;inset:0;background:${f};border-radius:${r};${st}display:flex;align-items:center;padding:0 14px;color:${c};font-size:${fs}">${t}</div>`;
+    case 'card':
+      return `<div style="position:absolute;inset:0;background:${f};${st}border-radius:${r};box-shadow:0 1px 3px rgba(0,0,0,.15)"></div>`;
+    case 'listitem':
+      return `<div style="position:absolute;inset:0;background:${f};${st}border-radius:${r};display:flex;align-items:center;gap:12px;padding:0 12px">
+        <div style="width:36px;height:36px;border-radius:50%;background:#EADDFF;flex:0 0 auto"></div>
+        <div style="flex:1;color:${c};font-size:${fs};font-weight:${fw};overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${t}</div>
+        <div style="width:6px;height:6px;border-right:2px solid #79747E;border-bottom:2px solid #79747E;transform:rotate(-45deg);flex:0 0 auto"></div></div>`;
+    case 'icon':
+      return `<div style="position:absolute;inset:0;background:${f};border-radius:${r}"></div>
+        <div class="el-icon-overlay">${svgIcon('icon','100%')}</div>`;
+    case 'chip':
+      return `<div style="position:absolute;inset:0;background:${f};border-radius:${r};display:flex;align-items:center;gap:6px;padding:0 12px;color:${c};font-size:${fs};font-weight:${fw}">
+        <span style="width:8px;height:8px;border-radius:50%;background:${c};opacity:.7"></span>${t}</div>`;
+    case 'switch':
+      return `<div style="position:absolute;inset:0;background:${f};border-radius:999px">
+        <div style="position:absolute;right:3px;top:3px;width:${Math.max(10,l.h-6)}px;height:${Math.max(10,l.h-6)}px;border-radius:50%;background:#fff"></div></div>`;
+    case 'progress':
+      return `<div style="position:absolute;inset:0;background:${f};border-radius:${r};overflow:hidden">
+        <div style="width:62%;height:100%;background:#6750A4;border-radius:${r}"></div></div>`;
+    case 'bottomnav':
+      return `<div style="position:absolute;inset:0;background:${f};border-top:1px solid #E7E0EC;display:flex;align-items:center;justify-content:space-around">
+        ${['rect','circle','icon','avatar'].map((ic,i)=>`<div style="width:24px;height:24px;color:${i===0?'#6750A4':'#79747E'}">${svgIcon(ic,24)}</div>`).join('')}</div>`;
+    case 'topbar':
+      return `<div style="position:absolute;inset:0;background:${f};color:${c};display:flex;align-items:center;padding:0 16px;font-size:${fs};font-weight:${fw}">
+        <div style="width:20px;height:20px;margin-right:16px">${svgIcon('rect',20)}</div><span>${t}</span></div>`;
+    case 'dialog':
+      return `<div style="position:absolute;inset:0;background:${f};border-radius:${r};box-shadow:0 8px 24px rgba(0,0,0,.2);padding:20px;color:${c};font-size:${fs};font-weight:${fw}">${t}
+        <div style="margin-top:12px;height:10px;background:#E7E0EC;border-radius:4px;opacity:.7"></div>
+        <div style="margin-top:8px;width:60%;height:10px;background:#E7E0EC;border-radius:4px;opacity:.7"></div></div>`;
+    case 'sheet':
+      return `<div style="position:absolute;inset:0;background:${f};border-radius:${r};box-shadow:0 -4px 20px rgba(0,0,0,.15);padding:18px;color:${c};font-size:${fs};font-weight:${fw}">${t}
+        <div style="width:36px;height:4px;background:#CAC4D0;border-radius:2px;margin:-8px auto 14px"></div>
+        <div style="height:12px;background:#E7E0EC;border-radius:4px;opacity:.7"></div></div>`;
+    case 'tabs':
+      return `<div style="position:absolute;inset:0;background:${f};display:flex;align-items:stretch">
+        <div style="flex:1;display:grid;place-items:center;color:#6750A4;font-size:${fs};border-bottom:3px solid #6750A4">${t}</div>
+        <div style="flex:1;display:grid;place-items:center;color:#79747E;font-size:${fs}">标签二</div>
+        <div style="flex:1;display:grid;place-items:center;color:#79747E;font-size:${fs}">标签三</div></div>`;
+    case 'imgrect': case 'imgcircle':
+      return `<div style="position:absolute;inset:0;background:${f};border-radius:${l.type==='imgcircle'?'50%':r};${st}"></div>
+        <div class="el-icon-overlay">${svgIcon(l.type==='imgcircle'?'imgcircle':'imgrect','80%')}</div>`;
+    case 'imgicon':
+      return `<div style="position:absolute;inset:0;background:${f};border-radius:${r};${st}"></div>
+        <div class="el-icon-overlay">${svgIcon('imgicon','70%')}</div>`;
+    default:
+      return `<div style="position:absolute;inset:0;${baseBg}"></div>`;
+  }
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+
+/* ---- 选中框与手柄 ---- */
+function renderSelection(){
+  updateSettingsUI();  // 详情按钮：选中变亮
+  const box=$('#selBox');
+  clearGuideRoot();
+  if(!selection.length || editLayerId){ box.hidden=true; return; }
+  if(selection.length>1){
+    // 多选：包围盒 + 每个元素 dashed（由 applyLayerToEl 处理）
+    box.hidden=true;
+    return;
+  }
+  const l=getLayer(selection[0]);
+  if(!l || l.hidden){ box.hidden=true; return; }
+  box.hidden=false;
+  box.style.left=l.x+'px'; box.style.top=l.y+'px';
+  box.style.width=l.w+'px'; box.style.height=l.h+'px';
+  box.style.transform=l.rotation?`rotate(${l.rotation}deg)`:'';
+  if(box.dataset.id!==l.id){
+    box.innerHTML=['nw','n','ne','e','se','s','sw','w','rot'].map(d=>`<div class="handle ${d}" data-h="${d}"></div>`).join('')+
+      `<div class="size-tag">${Math.round(l.w)} × ${Math.round(l.h)}</div>`;
+    box.dataset.id=l.id;
+    bindHandleEvents(box);
+  } else {
+    const tag=box.querySelector('.size-tag');
+    if(tag) tag.textContent=`${Math.round(l.w)} × ${Math.round(l.h)}`;
+  }
+}
+function clearGuideRoot(){
+  const g=$('#guideRoot');
+  $$('.snap-line,.marquee',g).forEach(n=>n.remove());
+}
+function addSnapLine(axis,pos){
+  const g=$('#guideRoot');
+  const d=document.createElement('div');
+  d.className='snap-line '+(axis==='v'?'v':'h');
+  if(axis==='v') d.style.left=pos+'px'; else d.style.top=pos+'px';
+  g.appendChild(d);
+}
+
+/* ---- 组件库渲染 ---- */
+function renderComponentLib(){
+  const tabs=$('#libTabs');
+  tabs.innerHTML=LIB_GROUPS.map(g=>`<div class="tab ${g.key===activeCat?'active':''}" data-cat="${g.key}">${g.name}</div>`).join('');
+  $$('.tab',tabs).forEach(t=>t.onclick=()=>{ activeCat=t.dataset.cat; renderComponentLib(); });
+  const q=($('#libSearch').value||'').trim().toLowerCase();
+  let list;
+  if(q){
+    list=COMPONENTS.filter(c=>c.name.toLowerCase().includes(q)||c.type.includes(q));
+  } else if(activeCat==='recent'){
+    list=state.recent.map(k=>COMP_MAP[k]).filter(Boolean);
+  } else {
+    list=COMPONENTS.filter(c=>c.group===activeCat);
+  }
+  const grid=$('#libGrid');
+  if(!list.length){
+    grid.innerHTML=`<div class="lib-empty">${activeCat==='recent'&&!q?'放置组件后会显示在这里':'没有匹配的组件'}</div>`;
+    return;
+  }
+  grid.innerHTML=list.map(c=>{
+    const key=c.type+'_'+c.name;
+    const ico=(ICONS[c.type]||ICONS[c.name==='副标题'?'subtitle':c.type]||ICONS.rect);
+    return `<div class="lib-item" data-key="${esc(key)}" draggable="true">
+      <div class="glyph"><svg viewBox="0 0 24 24">${ico}</svg></div>
+      <div class="lbl">${esc(c.name)}</div></div>`;
+  }).join('');
+  $$('.lib-item',grid).forEach(item=>{
+    const key=item.dataset.key;
+    // 点击放置
+    item.addEventListener('click',()=>{ placeComponent(key); });
+    // 拖拽到画布
+    item.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/mofang',key); e.dataTransfer.effectAllowed='copy'; });
+  });
+}
+function placeComponent(key,cx,cy){
+  const c=COMP_MAP[key]; if(!c) return;
+  pushHistory();
+  // 最近使用
+  state.recent=state.recent.filter(k=>k!==key); state.recent.unshift(key);
+  state.recent=state.recent.slice(0,8);
+  const b=currentBoard();
+  const pos=(cx!=null&&cy!=null)?{x:cx,y:cy}:{
+    x:(b.w-c.w)/2, y:(b.h-c.h)/2
+  };
+  const over={ w:c.w,h:c.h };
+  ['text','fill','color','radius','fontSize','fontWeight'].forEach(k=>{ if(c[k]!==undefined) over[k]=c[k]; });
+  const layer=makeLayer(c.type,pos.x,pos.y,over);
+  layer.z=Math.max(0,...b.layers.map(l=>l.z))+1;
+  b.layers.push(layer);
+  selection=[layer.id];
+  renderLayers(); renderSelection(); renderProps(); renderComponentLib(); commit();
+  toast(`已添加「${c.name}」`);
+  // 反馈动画
+  const el=elCache.get(layer.id); if(el) el.classList.add('flash');
+}
+
+/* ---- 画板标签渲染 ---- */
+function renderBoardTabs(){
+  const host=$('#boardTabs');
+  host.innerHTML=state.boards.map(b=>`<div class="board-chip ${b.id===state.activeBoardId?'active':''}" data-id="${b.id}">
+    ${esc(b.name)} <span class="x ${state.boards.length>1?'':'hide-mobile'}" data-del="${b.id}" style="${state.boards.length>1?'':'display:none'}">×</span></div>`).join('');
+  $$('.board-chip',host).forEach(chip=>{
+    chip.onclick=e=>{
+      if(e.target.dataset.del){ e.stopPropagation(); deleteBoard(chip.dataset.id); return; }
+      switchBoard(chip.dataset.id);
+    };
+  });
+}
+function switchBoard(id){
+  if(id===state.activeBoardId) return;
+  exitTextEdit(true);
+  state.activeBoardId=id;
+  selection=[];
+  elCache.forEach(el=>el.remove()); elCache.clear();
+  renderAll(); fitToScreen(); commit();
+}
+function addBoard(){
+  pushHistory();
+  const b=makeBoard(390,844,`页面 ${state.boards.length+1}`);
+  state.boards.push(b); state.activeBoardId=b.id; selection=[];
+  elCache.forEach(el=>el.remove()); elCache.clear();
+  renderAll(); fitToScreen(); commit(); toast('已新增画板');
+}
+function deleteBoard(id){
+  if(state.boards.length<=1){ toast('至少保留一个画板'); return; }
+  pushHistory();
+  state.boards=state.boards.filter(b=>b.id!==id);
+  if(state.activeBoardId===id) state.activeBoardId=state.boards[0].id;
+  selection=[]; elCache.forEach(el=>el.remove()); elCache.clear();
+  renderAll(); commit(); toast('已删除画板');
+}
+
+/* =====================================================================
+ * 交互系统
+ * ===================================================================== */
+
+function bindElementEvents(el,id){
+  el.addEventListener('pointerdown',e=>onElementPointerDown(e,id));
+  el.addEventListener('dblclick',e=>{
+    const l=getLayer(id); if(!l||l.locked||state.settings.reference) return;
+    if(l.type==='text'){ e.preventDefault(); e.stopPropagation(); enterTextEdit(id); }
+  });
+  el.addEventListener('contextmenu',e=>{
+    if(state.settings.reference) return;
+    e.preventDefault(); e.stopPropagation();
+    if(!selection.includes(id)) selection=[id];
+    renderLayers(); renderSelection(); renderProps();
+    showContextMenu(e.clientX,e.clientY);
+  });
+  el.addEventListener('input',e=>{
+    if(editLayerId===id && l_type(id)==='text'){
+      // 编辑态实时反馈：仅更新 state 内容，历史由进入/退出时管理
+      const l=getLayer(id); if(l) l.text=el.textContent;
+      commit();
+    }
+  });
+  // 阻止编辑态下的粘贴富文本
+  el.addEventListener('paste',e=>{
+    if(editLayerId!==id) return;
+    e.preventDefault();
+    const txt=(e.clipboardData||window.clipboardData).getData('text/plain');
+    document.execCommand('insertText',false,txt);
+  });
+}
+function l_type(id){ const l=getLayer(id); return l?l.type:''; }
+
+function onElementPointerDown(e,id){
+  if(editLayerId===id || state.settings.reference) return;
+  if(e.button!==undefined && e.button!==0) return;
+  e.stopPropagation();
+  const l=getLayer(id); if(!l||l.hidden) return;
+  // 手柄点击交给 selection box
+  if(e.target.closest('.handle')) return;
+  // 多选切换
+  if(e.shiftKey){
+    selection=selection.includes(id)?selection.filter(x=>x!==id):[...selection,id];
+    renderLayers(); renderSelection(); renderProps(); return;
+  }
+  if(!selection.includes(id)){ selection=[id]; renderLayers(); renderSelection(); renderProps(); }
+  if(l.locked){ toast('图层已锁定'); return; }
+  // 拖动（触摸需区分：单指拖元素）
+  const start=toBoardXY(e.clientX,e.clientY);
+  const initial=selection.map(sid=>{ const s=getLayer(sid); return {id:sid,x:s.x,y:s.y}; });
+  let moved=false, bx=0,by=0;
+  const target=e.currentTarget;
+  target.setPointerCapture?.(e.pointerId);
+  const move=ev=>{
+    const cur=toBoardXY(ev.clientX,ev.clientY);
+    let dx=cur.x-start.x, dy=cur.y-start.y;
+    if(!moved && Math.hypot(dx,dy)>2/state.settings.zoom){
+      moved=true; pushHistory();
+      initial.forEach(it=>{ const s=getLayer(it.id); if(s) s.dragging=true; });
+      renderLayers();
+    }
+    if(!moved) return;
+    // 吸附
+    let snap=null;
+    if(state.settings.snap && initial.length===1){
+      snap=computeSnap(initial[0].x+dx,initial[0].y+dy,getLayer(initial[0].id));
+      if(snap){ dx+=snap.dx; dy+=snap.dy; }
+    }
+    bx=dx; by=dy;
+    initial.forEach(it=>{ const s=getLayer(it.id); if(s){ s.x=Math.round(it.x+dx); s.y=Math.round(it.y+dy); } });
+    renderLayers(); renderSelection();
+    if(snap) snap.guides.forEach(g=>addSnapLine(g.axis,g.pos));
+    updatePropPositions();
+  };
+  const up=()=>{
+    target.removeEventListener('pointermove',move);
+    target.removeEventListener('pointerup',up);
+    target.removeEventListener('pointercancel',up);
+    if(moved){
+      initial.forEach(it=>{ const s=getLayer(it.id); if(s){ s.dragging=false; s.snapping=false; } });
+      clearGuideRoot(); renderLayers(); renderSelection(); renderProps(); commit();
+    }
+  };
+  target.addEventListener('pointermove',move);
+  target.addEventListener('pointerup',up);
+  target.addEventListener('pointercancel',up);
+}
+
+/* 吸附计算：对齐画板中心/边缘与其他图层 */
+function computeSnap(x,y,layer){
+  const b=currentBoard(), th=6/state.settings.zoom;
+  const myEdgesX=[x,x+layer.w/2,x+layer.w];
+  const myEdgesY=[y,y+layer.h/2,y+layer.h];
+  const targetsX=[0,b.w/2,b.w], targetsY=[0,b.h/2,b.h];
+  currentBoard().layers.forEach(l=>{
+    if(l.id===layer.id||l.hidden) return;
+    targetsX.push(l.x,l.x+l.w/2,l.x+l.w);
+    targetsY.push(l.y,l.y+l.h/2,l.y+l.h);
+  });
+  let best=null;
+  myEdgesX.forEach((ex,i)=>targetsX.forEach(tx=>{
+    const d=tx-ex; if(Math.abs(d)<th && (!best||Math.abs(d)<Math.abs(best.dx))){
+      best={dx:d,dy:0,guides:[{axis:'v',pos:tx}],label:'X'};
+    }
+  }));
+  myEdgesY.forEach((ey,i)=>targetsY.forEach(ty=>{
+    const d=ty-ey; if(Math.abs(d)<th && (!best||Math.abs(d)<Math.abs(best.dy||best.dx))){
+      best={dx:0,dy:d,guides:[{axis:'h',pos:ty}],label:'Y'};
+    }
+  }));
+  return best;
+}
+
+function bindHandleEvents(box){
+  box.querySelectorAll('.handle').forEach(h=>{
+    h.addEventListener('pointerdown',e=>{
+      e.preventDefault(); e.stopPropagation();
+      if(!selection.length) return;
+      const l=getLayer(selection[0]); if(!l||l.locked) return;
+      pushHistory();
+      const dir=h.dataset.h;
+      const start=toBoardXY(e.clientX,e.clientY);
+      const orig={x:l.x,y:l.y,w:l.w,h:l.h,rotation:l.rotation||0};
+      const cx=orig.x+orig.w/2, cy=orig.y+orig.h/2;
+      const move=ev=>{
+        const cur=toBoardXY(ev.clientX,ev.clientY);
+        if(dir==='rot'){
+          const a0=Math.atan2(start.y-cy,start.x-cx);
+          const a1=Math.atan2(cur.y-cy,cur.x-cx);
+          l.rotation=Math.round((orig.rotation+(a1-a0)*180/Math.PI)/5)*5;
+        } else {
+          const dx=cur.x-start.x, dy=cur.y-start.y;
+          let nx=orig.x,ny=orig.y,nw=orig.w,nh=orig.h;
+          if(dir.includes('e')) nw=Math.max(8,orig.w+dx);
+          if(dir.includes('s')) nh=Math.max(8,orig.h+dy);
+          if(dir.includes('w')){ nw=Math.max(8,orig.w-dx); nx=orig.x+orig.w-nw; }
+          if(dir.includes('n')){ nh=Math.max(8,orig.h-dy); ny=orig.y+orig.h-nh; }
+          if(e.shiftKey){ // 等比
+            const ratio=orig.w/orig.h;
+            if(dir.length===2){ nh=nw/ratio; if(dir.includes('n')) ny=orig.y+orig.h-nh; }
+          }
+          l.x=Math.round(nx); l.y=Math.round(ny);
+          l.w=Math.round(nw); l.h=Math.round(nh);
+        }
+        renderLayers(); renderSelection(); updatePropPositions();
+      };
+      const up=()=>{
+        window.removeEventListener('pointermove',move);
+        window.removeEventListener('pointerup',up);
+        renderLayers(); renderSelection(); renderProps(); commit();
+      };
+      window.addEventListener('pointermove',move);
+      window.addEventListener('pointerup',up);
+    });
+  });
+}
+
+/* ---- 文字编辑 ---- */
+let editBackup=null, editStartText=null;
+function enterTextEdit(id){
+  exitTextEdit(true);
+  const l=getLayer(id); if(!l) return;
+  editBackup=deepClone(state);
+  editStartText=l.text;
+  editLayerId=id;
+  renderLayers(); renderSelection(); renderProps();
+  const el=elCache.get(id);
+  if(el){
+    el.focus();
+    // 光标置于末尾
+    try{
+      const range=document.createRange();
+      range.selectNodeContents(el); range.collapse(false);
+      const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    }catch(e){}
+  }
+  toast('双击编辑 · Esc 退出');
+}
+function exitTextEdit(silent){
+  if(editLayerId==null) return;
+  const id=editLayerId;
+  const el=elCache.get(id);
+  const l=getLayer(id);
+  let newText=l?l.text:'';
+  if(el && l_type(id)==='text') newText=el.textContent;
+  editLayerId=null;
+  if(el) el.contentEditable='false';
+  if(l && editBackup && editStartText!==newText){
+    undoStack.push(editBackup);
+    if(undoStack.length>MAX_HISTORY) undoStack.shift();
+    redoStack.length=0;
+    l.text=newText;
+    updateHistoryUI(); commit();
+    if(!silent) toast('文字已更新');
+  }
+  editBackup=null; editStartText=null;
+  renderLayers(); renderSelection(); renderProps();
+}
+window.addEventListener('focusout',e=>{
+  if(editLayerId!=null && e.target===elCache.get(editLayerId)){
+    setTimeout(()=>{ if(editLayerId!=null && document.activeElement!==elCache.get(editLayerId)) exitTextEdit(); },0);
+  }
+});
+
+/* ---- 画布交互：平移 / 框选 / 文字放置 / 缩放 ---- */
+function bindViewportEvents(){
+  const vp=$('#viewport');
+  vp.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.el')||e.target.closest('.handle')||e.target.closest('.fab-tools')) return;
+    // 退出文字编辑
+    if(editLayerId!=null){ exitTextEdit(); return; }
+    const isTouch=e.pointerType==='touch';
+    const panMode = tool==='hand' || isTouch || e.button===1 || e.shiftKey===false&&tool==='select'&&false;
+    // 文字工具：点击添加
+    if(tool==='text' && !isTouch){
+      const p=toBoardXY(e.clientX,e.clientY);
+      addTextAt(p.x,p.y); return;
+    }
+    if(panMode){
+      // 平移画布（触摸/抓手）
+      const sx=e.clientX, sy=e.clientY, px=view.panX, py=view.panY;
+      vp.setPointerCapture?.(e.pointerId);
+      const move=ev=>{ view.panX=px+(ev.clientX-sx); view.panY=py+(ev.clientY-sy); applyViewTransform(); };
+      const up=()=>{ vp.removeEventListener('pointermove',move); vp.removeEventListener('pointerup',up); commit(); };
+      vp.addEventListener('pointermove',move); vp.addEventListener('pointerup',up);
+    } else if(tool==='select'){
+      // 框选（桌面鼠标）
+      const start=toBoardXY(e.clientX,e.clientY);
+      const mar=document.createElement('div'); mar.className='marquee';
+      $('#guideRoot').appendChild(mar);
+      const move=ev=>{
+        const cur=toBoardXY(ev.clientX,ev.clientY);
+        const x=Math.min(start.x,cur.x),y=Math.min(start.y,cur.y);
+        const w=Math.abs(cur.x-start.x),h=Math.abs(cur.y-start.y);
+        Object.assign(mar.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+      };
+      const up=ev=>{
+        const cur=toBoardXY(ev.clientX,ev.clientY);
+        const x=Math.min(start.x,cur.x),y=Math.min(start.y,cur.y);
+        const w=Math.abs(cur.x-start.x),h=Math.abs(cur.y-start.y);
+        mar.remove();
+        if(w>4||h>4){
+          selection=currentBoard().layers.filter(l=>!l.hidden&&!l.locked&&
+            l.x<x+w&&l.x+l.w>x&&l.y<y+h&&l.y+l.h>y).map(l=>l.id);
+          renderLayers(); renderSelection(); renderProps();
+        } else { selection=[]; renderLayers(); renderSelection(); renderProps(); }
+        vp.removeEventListener('pointermove',move); vp.removeEventListener('pointerup',up);
+      };
+      vp.addEventListener('pointermove',move); vp.addEventListener('pointerup',up);
+    }
+  });
+  // 组件库拖拽放置
+  vp.addEventListener('dragover',e=>{ e.preventDefault(); e.dataTransfer.dropEffect='copy'; });
+  vp.addEventListener('drop',e=>{
+    e.preventDefault();
+    const key=e.dataTransfer.getData('text/mofang'); if(!key) return;
+    const c=COMP_MAP[key]; const p=toBoardXY(e.clientX,e.clientY);
+    placeComponent(key,Math.round(p.x-(c?c.w/2:0)),Math.round(p.y-(c?c.h/2:0)));
+  });
+  // 滚轮缩放
+  vp.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const factor=e.deltaY<0?1.1:1/1.1;
+    zoomAt(e.clientX,e.clientY,view.scale*factor);
+  },{passive:false});
+  // 双击空白添加文字
+  vp.addEventListener('dblclick',e=>{
+    if(e.target.closest('.el')) return;
+    const p=toBoardXY(e.clientX,e.clientY);
+    addTextAt(p.x,p.y);
+  });
+}
+function addTextAt(x,y){
+  pushHistory();
+  const l=makeLayer('text',x,y,{w:180,h:34,text:'双击编辑文字',fontSize:18,fontWeight:500,color:'#1D1B20'});
+  l.z=Math.max(0,...currentBoard().layers.map(q=>q.z))+1;
+  currentBoard().layers.push(l);
+  selection=[l.id];
+  renderLayers(); renderSelection(); renderProps(); commit();
+  toast('已添加文字 · 双击编辑');
+}
+
+/* ---- 双指缩放（触摸） ---- */
+let pinch=null;
+function bindTouchGestures(){
+  const vp=$('#viewport');
+  vp.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){
+      const [a,b]=e.touches;
+      pinch={ dist:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),
+        scale:view.scale, cx:(a.clientX+b.clientX)/2, cy:(a.clientY+b.clientY)/2 };
+    }
+  },{passive:true});
+  vp.addEventListener('touchmove',e=>{
+    if(pinch && e.touches.length===2){
+      e.preventDefault();
+      const [a,b]=e.touches;
+      const dist=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+      zoomAt(pinch.cx,pinch.cy,pinch.scale*(dist/pinch.dist));
+    }
+  },{passive:false});
+  vp.addEventListener('touchend',e=>{ if(e.touches.length<2) pinch=null; });
+  // 长按呼出菜单
+  let lpTimer;
+  vp.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch') return;
+    clearTimeout(lpTimer);
+    lpTimer=setTimeout(()=>{
+      const el=e.target.closest?.('.el');
+      if(el){ const id=el.dataset.id; if(!selection.includes(id)) selection=[id];
+        renderLayers(); renderSelection(); renderProps();
+        showContextMenu(e.clientX,e.clientY); }
+    },600);
+  });
+  const clear=()=>clearTimeout(lpTimer);
+  vp.addEventListener('pointerup',clear); vp.addEventListener('pointercancel',clear);
+  vp.addEventListener('pointermove',e=>{ if(e.pointerType==='touch') clearTimeout(lpTimer); });
+}
+
+/* ---- 上下文菜单 ---- */
+function showContextMenu(x,y){
+  closeContextMenu();
+  const menu=document.createElement('div'); menu.className='ctx-menu'; id='ctxMenu';
+  menu.style.left=Math.min(x,innerWidth-190)+'px';
+  menu.style.top=Math.min(y,innerHeight-320)+'px';
+  const items=[
+    ['copy','复制','copy'],['paste','粘贴','paste'],
+    ['lock','锁定/解锁','lock'],['hide','隐藏/显示','hide'],
+    ['dup','创建副本','copy'],
+    ['sep'],
+    ['top','置顶','top'],['up','上移','up'],['down','下移','down'],['bottom','置底','bottom'],
+    ['sep'],
+    ['del','删除','del']
+  ];
+  menu.innerHTML=items.map(it=>it[0]==='sep'?'<div class="ctx-sep"></div>':
+    `<div class="ctx-item ${it[0]==='del'?'danger':''}" data-act="${it[0]}">${svgIcon(it[2],17)}<span>${it[1]}</span></div>`).join('');
+  menu.addEventListener('click',e=>{
+    const it=e.target.closest('.ctx-item'); if(!it) return;
+    handleAction(it.dataset.act); closeContextMenu();
+  });
+  document.body.appendChild(menu);
+  setTimeout(()=>document.addEventListener('pointerdown',closeOutsideMenu,{once:true}),0);
+}
+function closeOutsideMenu(e){ if(!e.target.closest('#ctxMenu')) closeContextMenu(); }
+function closeContextMenu(){ const m=$('#ctxMenu'); if(m) m.remove(); }
+
+/* ---- 操作分发 ---- */
+function handleAction(act){
+  const b=currentBoard();
+  if(act==='paste'){ pasteSelection(); return; }
+  if(!selection.length){ toast('请先选中图层'); return; }
+  const sel=getLayer(selection[0]);
+  switch(act){
+    case 'copy': copySelection(); toast('已复制'); break;
+    case 'dup': { pushHistory(); const clones=selection.map(id=>{ const s=getLayer(id); if(!s) return null;
+        const c=deepClone(s); c.id=uid(); c.x+=16; c.y+=16; c.z=Math.max(...b.layers.map(l=>l.z))+1; return c; }).filter(Boolean);
+      b.layers.push(...clones); selection=clones.map(c=>c.id);
+      renderLayers(); renderSelection(); renderProps(); commit(); toast('已创建副本'); break; }
+    case 'del': deleteSelection(); break;
+    case 'lock': pushHistory(); selection.forEach(id=>{ const s=getLayer(id); if(s) s.locked=!s.locked; });
+      renderLayers(); renderSelection(); renderProps(); commit(); break;
+    case 'hide': pushHistory(); selection.forEach(id=>{ const s=getLayer(id); if(s) s.hidden=!s.hidden; });
+      renderLayers(); renderSelection(); renderProps(); commit(); break;
+    case 'top': zOrder('top'); break;
+    case 'bottom': zOrder('bottom'); break;
+    case 'up': zOrder('up'); break;
+    case 'down': zOrder('down'); break;
+  }
+  if(sel && ['lock','hide'].includes(act)) updateHistoryUI();
+}
+function zOrder(dir){
+  pushHistory();
+  const b=currentBoard();
+  const all=sortedLayers();
+  const sel=new Set(selection);
+  const moving=all.filter(l=>sel.has(l.id));
+  const rest=all.filter(l=>!sel.has(l.id));
+  let out;
+  if(dir==='top') out=[...rest,...moving];
+  else if(dir==='bottom') out=[...moving,...rest];
+  else if(dir==='up'){
+    out=[]; let placed=false;
+    for(let i=all.length-1;i>=0;i--){ out.unshift(all[i]); if(sel.has(all[i].id)&&!placed){/*noop*/} }
+    // 简单处理：相邻交换
+    out=all.slice();
+    for(let i=out.length-2;i>=0;i--){ if(sel.has(out[i].id)&&!sel.has(out[i+1].id)){ [out[i],out[i+1]]=[out[i+1],out[i]]; } }
+  } else {
+    out=all.slice();
+    for(let i=1;i<out.length;i++){ if(sel.has(out[i].id)&&!sel.has(out[i-1].id)){ [out[i],out[i-1]]=[out[i-1],out[i]]; } }
+  }
+  out.forEach((l,i)=>l.z=i);
+  renderLayers(); renderSelection(); renderProps(); commit();
+}
+function deleteSelection(){
+  pushHistory();
+  currentBoard().layers=currentBoard().layers.filter(l=>!selection.includes(l.id));
+  selection=[];
+  renderLayers(); renderSelection(); renderProps(); commit(); toast('已删除');
+}
+function copySelection(){
+  clipboard=selection.map(id=>deepClone(getLayer(id))).filter(Boolean);
+}
+function pasteSelection(){
+  if(!clipboard.length){ toast('剪贴板为空'); return; }
+  pushHistory();
+  const b=currentBoard();
+  const clones=clipboard.map(c=>{ const n=deepClone(c); n.id=uid(); n.x+=20; n.y+=20;
+    n.z=Math.max(0,...b.layers.map(l=>l.z))+1; return n; });
+  b.layers.push(...clones); selection=clones.map(c=>c.id);
+  renderLayers(); renderSelection(); renderProps(); commit(); toast('已粘贴');
+}
+/* 对齐与分布 */
+function alignSelection(mode){
+  if(selection.length<2 && !['centerH','centerV'].includes(mode)){ toast('请选中至少两个图层'); return; }
+  pushHistory();
+  const ls=selection.map(id=>getLayer(id)).filter(Boolean);
+  const b=currentBoard();
+  const minX=Math.min(...ls.map(l=>l.x)), maxX=Math.max(...ls.map(l=>l.x+l.w));
+  const minY=Math.min(...ls.map(l=>l.y)), maxY=Math.max(...ls.map(l=>l.y+l.h));
+  ls.forEach(l=>{
+    switch(mode){
+      case 'left': l.x=minX; break;
+      case 'right': l.x=maxX-l.w; break;
+      case 'centerH': l.x=(b.w-l.w)/2; break;
+      case 'top': l.y=minY; break;
+      case 'bottom': l.y=maxY-l.h; break;
+      case 'centerV': l.y=(b.h-l.h)/2; break;
+    }
+  });
+  if(mode==='distH'){
+    const sorted=ls.slice().sort((a,b)=>a.x-b.x);
+    const total=sorted.reduce((s,l)=>s+l.w,0);
+    const gap=(b.width?0:0);
+    const span=(maxX-minX-total)/(sorted.length-1);
+    let cur=minX; sorted.forEach(l=>{ l.x=Math.round(cur); cur+=l.w+span; });
+  }
+  if(mode==='distV'){
+    const sorted=ls.slice().sort((a,b)=>a.y-b.y);
+    const total=sorted.reduce((s,l)=>s+l.h,0);
+    const span=(maxY-minY-total)/(sorted.length-1);
+    let cur=minY; sorted.forEach(l=>{ l.y=Math.round(cur); cur+=l.h+span; });
+  }
+  renderLayers(); renderSelection(); renderProps(); commit();
+}
+
+/* ---- 工具切换 ---- */
+function setTool(t){
+  if(editLayerId!=null) exitTextEdit();
+  tool=t;
+  updateToolUI();
+  const hint={select:'选择工具',hand:'平移工具',text:'文字工具 · 点击画布添加'};
+  toast(hint[t]||'');
+}
+function updateToolUI(){
+  $$('#quickRail [data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));
+  $('#viewport').style.cursor=tool==='hand'?'grab':tool==='text'?'text':'default';
+}
+
+/* ---- 键盘快捷键 ---- */
+function bindKeyboard(){
+  window.addEventListener('keydown',e=>{
+    const tag=(e.target.tagName||'').toLowerCase();
+    const typing=tag==='input'||tag==='textarea'||e.target.isContentEditable;
+    const mod=e.ctrlKey||e.metaKey;
+    if(e.key==='Escape'){
+      if(editLayerId!=null){ exitTextEdit(); e.preventDefault(); }
+      closeContextMenu(); return;
+    }
+    if(mod && e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }
+    if(mod && e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
+    if(mod && e.key.toLowerCase()==='s'){ e.preventDefault(); commit(); toast('已保存到本地'); return; }
+    if(typing) return;
+    if(mod && e.key.toLowerCase()==='c'){ copySelection(); toast('已复制'); return; }
+    if(mod && e.key.toLowerCase()==='v'){ pasteSelection(); return; }
+    if(mod && e.key.toLowerCase()==='d'){ handleAction('dup'); return; }
+    if(e.key==='Delete'||e.key==='Backspace'){ if(selection.length){ e.preventDefault(); deleteSelection(); } return; }
+    // 方向键微调
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key) && selection.length){
+      e.preventDefault(); pushHistory();
+      const d=e.shiftKey?10:1;
+      selection.forEach(id=>{ const l=getLayer(id); if(!l||l.locked) return;
+        if(e.key==='ArrowLeft') l.x-=d; if(e.key==='ArrowRight') l.x+=d;
+        if(e.key==='ArrowUp') l.y-=d; if(e.key==='ArrowDown') l.y+=d;
+      });
+      renderLayers(); renderSelection(); renderProps(); commit();
+    }
+  });
+}
+
+/* =====================================================================
+ * 属性面板
+ * ===================================================================== */
+let propBackup=null;
+function beginProp(){ if(!propBackup) propBackup=deepClone(state); }
+function endProp(){
+  if(propBackup){
+    undoStack.push(propBackup);
+    if(undoStack.length>MAX_HISTORY) undoStack.shift();
+    redoStack.length=0;
+    propBackup=null; updateHistoryUI(); commit();
+  }
+}
+function num(v,d=0){ const n=parseFloat(v); return isNaN(n)?d:n; }
+
+/* =====================================================================
+ * 颜色 · Material 3 color roles 管理 + 页面智能配色推荐
+ * 色值以 #RRGGBB 或 #RRGGBBAA 存储；角色名写入 <prop>Role 字段（向后兼容）。
+ * ===================================================================== */
+const M3_ROLE_TOKENS=[
+  ['primary','--md-sys-color-primary'],['on-primary','--md-sys-color-on-primary'],
+  ['primary-container','--md-sys-color-primary-container'],['on-primary-container','--md-sys-color-on-primary-container'],
+  ['secondary','--md-sys-color-secondary'],['on-secondary','--md-sys-color-on-secondary'],
+  ['secondary-container','--md-sys-color-secondary-container'],
+  ['tertiary','--md-sys-color-tertiary'],['tertiary-container','--md-sys-color-tertiary-container'],
+  ['error','--md-sys-color-error'],['surface','--md-sys-color-surface'],
+  ['surface-variant','--md-sys-color-surface-variant'],['on-surface','--md-sys-color-on-surface'],
+  ['on-surface-variant','--md-sys-color-on-surface-variant'],['background','--md-sys-color-background'],
+  ['outline','--md-sys-color-outline']
+];
+const M3_ROLE_CHIPS=[
+  ['primary','主色'],['secondary','辅助色'],['tertiary','强调色'],['error','错误色'],
+  ['surface','表面'],['surface-variant','表面变体'],['background','背景'],
+  ['on-surface','正文'],['on-surface-variant','次要文字'],['outline','描边']
+];
+function roleColor(name){
+  const token=(M3_ROLE_TOKENS.find(t=>t[0]===name)||[])[1];
+  if(!token) return '#6750A4';
+  return getComputedStyle(document.documentElement).getPropertyValue(token).trim()||'#6750A4';
+}
+function normHex(s){
+  if(!s) return null;
+  s=String(s).trim(); if(s[0]!=='#') return null;
+  let h=s.slice(1);
+  if(/^[0-9a-f]{3}$/i.test(h)) h=h.split('').map(c=>c+c).join('');
+  if(/^[0-9a-f]{6}$/i.test(h)) h+='ff';
+  if(!/^[0-9a-f]{8}$/i.test(h)) return null;
+  return h.toLowerCase();
+}
+function parseColor(s){ const h=normHex(s); if(!h) return null;
+  return {r:parseInt(h.slice(0,2),16),g:parseInt(h.slice(2,4),16),b:parseInt(h.slice(4,6),16),a:parseInt(h.slice(6,8),16)/255}; }
+function rgbHex(c){ return '#'+[c.r,c.g,c.b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''); }
+function toHexWithAlpha(r,g,b,a){ const base=rgbHex({r,g,b}); return a>=0.999?base:base+Math.round(a*255).toString(16).padStart(2,'0'); }
+function relLuminance(s){ const c=parseColor(s)||{r:0,g:0,b:0};
+  const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};
+  return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b); }
+function contrastRatio(a,b){ const l1=relLuminance(a),l2=relLuminance(b);
+  return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
+function rgbToHsl(r,g,b){ r/=255;g/=255;b/=255; const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+  let h=0,s=0; const l=(mx+mn)/2;
+  if(d){ s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+    if(mx===r) h=(g-b)/d+(g<b?6:0); else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; h/=6; }
+  return {h:h*360,s:s,l:l}; }
+function hslToHex(h,s,l){ h=((h%360)+360)%360; s=clamp(s,0,1); l=clamp(l,0,1);
+  const c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2;
+  let r,g,b;
+  if(h<60){r=c;g=x;b=0}else if(h<120){r=x;g=c;b=0}else if(h<180){r=0;g=c;b=x}
+  else if(h<240){r=0;g=x;b=c}else if(h<300){r=x;g=0;b=c}else{r=c;g=0;b=x}
+  return rgbHex({r:(r+m)*255,g:(g+m)*255,b:(b+m)*255}); }
+/* 分析当前页面：颜色样本、主色相、明暗分布 */
+function analyzePageColors(){
+  const b=currentBoard(), samples=[];
+  b.layers.forEach(l=>{ ['fill','stroke','color'].forEach(p=>{ if(l[p]) samples.push(l[p]); }); });
+  if(!samples.length) samples.push(roleColor('primary'),roleColor('surface-variant'),roleColor('on-surface'));
+  let sx=0,sy=0,wsum=0,lum=0,valid=0;
+  samples.forEach(c=>{ const p=parseColor(c); if(!p||p.a===0) return;
+    const {h,s}=rgbToHsl(p.r,p.g,p.b), w=(s||0.12);
+    const rad=h*Math.PI/180; sx+=Math.cos(rad)*w; sy+=Math.sin(rad)*w; wsum+=w;
+    lum+=relLuminance(c); valid++; });
+  let hue=wsum>0?Math.atan2(sy,sx)*180/Math.PI:265; if(hue<0) hue+=360;
+  return {hue:hue,avgLum:lum/(valid||1),count:b.layers.length};
+}
+/* 生成 3 组协调配色（主色/辅助/强调/表面/文字），标注适用场景 */
+function buildPalettes(){
+  const a=analyzePageColors(), H=a.hue;
+  const mk=(name,scene,primary,secondary,tertiary,surface,onSurface)=>({name:name,scene:scene,
+    primary:primary,secondary:secondary,tertiary:tertiary,surface:surface,onSurface:onSurface});
+  return [
+    mk('高对比','信息密集 / 强可读',hslToHex(H,.78,.34),hslToHex(H+28,.38,.42),hslToHex(H+165,.58,.40),'#FFFFFF','#141218'),
+    mk('柔和','长时间浏览 / 温和舒适',hslToHex(H,.40,.60),hslToHex(H+45,.24,.66),hslToHex(H+185,.32,.62),hslToHex(H,.18,.97),'#2B2930'),
+    mk('品牌强调','品牌露出 / 营销活动',hslToHex(H,.86,.48),hslToHex(H+55,.66,.50),hslToHex(H-45,.72,.50),'#FFFBFE','#1D1B20')
+  ];
+}
+/* 将现有颜色归类到配色角色 */
+function classifyColorRole(hex){
+  const p=parseColor(hex); if(!p) return null;
+  const lum=relLuminance(hex), {s,h}=rgbToHsl(p.r,p.g,p.b);
+  const exact=M3_ROLE_TOKENS.find(t=>normHex(roleColor(t[0]))===normHex(hex));
+  if(exact){ const n=exact[0];
+    if(/surface|background/.test(n)) return 'surface';
+    if(/^on-/.test(n)) return 'onSurface';
+    if(/secondary/.test(n)) return 'secondary';
+    if(/tertiary/.test(n)) return 'tertiary';
+    if(/error/.test(n)) return 'onSurface';
+    return 'primary'; }
+  if(lum>0.84) return 'surface';
+  if(lum<0.28||s<0.10) return 'onSurface';
+  const hues=[['primary',rgbToHsl(...Object.values(parseColor(roleColor('primary')))).h],
+    ['secondary',rgbToHsl(...Object.values(parseColor(roleColor('secondary')))).h],
+    ['tertiary',rgbToHsl(...Object.values(parseColor(roleColor('tertiary')))).h]];
+  let best='primary',bd=1e9;
+  hues.forEach(([n,rh])=>{ let d=Math.abs(h-rh); d=Math.min(d,360-d); if(d<bd){bd=d;best=n;} });
+  return best;
+}
+let paletteBackup=null;   // 预览前的图层快照
+let activeColorProp='fill';
+/* 把配色应用到图层（scope: all | selected） */
+function applyPaletteToLayers(pal,scope){
+  const b=currentBoard();
+  const targets=scope==='selected'?b.layers.filter(l=>selection.includes(l.id)):b.layers;
+  targets.forEach(l=>{
+    ['fill','stroke','color'].forEach(prop=>{
+      if(!l[prop]) return;
+      const role=classifyColorRole(l[prop]);
+      if(role&&pal[role]){ l[prop]=pal[role]; l[prop+'Role']=role; }
+    });
+  });
+}
+function cancelPalettePreview(){
+  if(paletteBackup){ currentBoard().layers=paletteBackup; paletteBackup=null; renderAll(); }
+}
+function restoreDefaultM3(){
+  if(paletteBackup){ currentBoard().layers=paletteBackup; paletteBackup=null; }
+  pushHistory();
+  const tokenMap={primary:'primary',secondary:'secondary',tertiary:'tertiary',surface:'surface',onSurface:'on-surface'};
+  currentBoard().layers.forEach(l=>{
+    ['fill','stroke','color'].forEach(prop=>{
+      if(!l[prop]) return;
+      const role=classifyColorRole(l[prop]); const token=tokenMap[role]||'primary';
+      l[prop]=roleColor(token); l[prop+'Role']=token;
+    });
+  });
+  renderAll(); commit(); toast('已恢复默认 M3 主题色');
+}
+function showPaletteDialog(){
+  const a=analyzePageColors(), pals=buildPalettes();
+  const groups=pals.map((p,i)=>{
+    const cr=contrastRatio(p.onSurface,p.surface);
+    const warn=cr<4.5?`<div class="contrast-warn">⚠ 文字/表面对比度 ${cr.toFixed(2)}:1 低于 4.5:1，阅读性不足</div>`
+      :`<div class="contrast-ok">✓ 对比度 ${cr.toFixed(2)}:1 达到 WCAG AA</div>`;
+    const sw=(label,val)=>`<div class="pal-swatch" data-pal-color="${val}" title="点击复制 ${val}" style="background:${val};color:${contrastRatio(val,'#ffffff')>=contrastRatio(val,'#000000')?'#fff':'#000'}"><span>${label}</span></div>`;
+    return `<div class="pal-group">
+      <div class="pal-group-head"><span class="pal-group-name">方案 ${i+1} · ${p.name}</span><span class="pal-group-scene">${p.scene}</span></div>
+      <div class="pal-swatch-row">${sw('主色',p.primary)}${sw('辅助',p.secondary)}${sw('强调',p.tertiary)}${sw('表面',p.surface)}${sw('文字',p.onSurface)}</div>
+      ${warn}
+      <div class="pal-btns">
+        <div class="pal-mini-btn outline" data-pal-act="preview" data-i="${i}">预览</div>
+        <div class="pal-mini-btn" data-pal-act="selected" data-i="${i}">应用到选中</div>
+        <div class="pal-mini-btn" data-pal-act="page" data-i="${i}">应用到整页</div>
+      </div></div>`;
+  }).join('');
+  openDialog(`<div class="dialog-head">智能配色建议</div>
+    <div class="dialog-body">
+      <div class="pal-rec-desc">已分析当前页面 ${a.count} 个图层的填充色、文字色、图片占位主色与明暗分布（主色相 ${Math.round(a.hue)}°，平均亮度 ${a.avgLum.toFixed(2)}）。据此生成 3 组协调配色。</div>
+      ${groups}
+    </div>
+    <div class="dialog-actions">
+      <button class="btn text" id="cancelPv">取消预览</button>
+      <button class="btn tonal" id="restoreM3">恢复默认 M3 主题色</button>
+      <button class="btn filled" data-close>完成</button>
+    </div>`);
+  const dlg=$('#dialogScrim');
+  dlg.addEventListener('pointerdown',e=>{ if(e.target===dlg) cancelPalettePreview(); });
+  dlg.querySelector('[data-close]').onclick=()=>{ cancelPalettePreview(); closeDialog(); };
+  $('#cancelPv').onclick=cancelPalettePreview;
+  $('#restoreM3').onclick=restoreDefaultM3;
+  dlg.querySelectorAll('[data-pal-color]').forEach(s=>s.onclick=()=>copyText(s.dataset.palColor).then(()=>toast('色值已复制')));
+  dlg.querySelectorAll('[data-pal-act]').forEach(btn=>btn.onclick=()=>{
+    const i=Number(btn.dataset.i), act=btn.dataset.palAct, pal=pals[i];
+    if(act==='preview'){
+      if(!paletteBackup) paletteBackup=deepClone(currentBoard().layers);
+      applyPaletteToLayers(pal,'all'); renderAll(); toast('预览中 · 点击「取消预览」还原');
+    } else if(act==='selected'){
+      if(!selection.length){ toast('请先选中图层'); return; }
+      if(paletteBackup){ currentBoard().layers=paletteBackup; paletteBackup=null; }
+      pushHistory(); applyPaletteToLayers(pal,'selected'); renderAll(); commit(); toast('已应用到选中图层');
+    } else {
+      if(paletteBackup){ currentBoard().layers=paletteBackup; paletteBackup=null; }
+      pushHistory(); applyPaletteToLayers(pal,'all'); renderAll(); commit(); toast('已应用到整页');
+    }
+  });
+}
+/* 属性面板中的颜色编辑器：拾色器 + 十六进制 + 透明度 + M3 角色芯片 */
+let activeColorPropBind=null;
+function colorEditorHTML(l){
+  const fields=[['fill','填充色'],['stroke','描边色'],['color','文字色']];
+  let h='<div class="prop-group"><div class="prop-group-title">颜色 · M3 角色</div>';
+  fields.forEach(([prop,label])=>{
+    const c=parseColor(l[prop])||{r:0,g:0,b:0,a:1};
+    h+=`<div class="cedit-block" data-cedit="${prop}">
+      <div class="color-role-row">
+        <span class="cr-label">${label}</span>
+        <input type="color" data-cpicker="${prop}" value="${rgbHex(c)}" title="${label}拾色器">
+        <input class="hex" data-chex="${prop}" value="${toHexWithAlpha(c.r,c.g,c.b,c.a)}" spellcheck="false" maxlength="9" title="十六进制色值">
+      </div>
+      <div class="alpha-row"><input type="range" data-calpha="${prop}" min="0" max="1" step="0.01" value="${c.a}"><span class="alpha-val">${Math.round(c.a*100)}%</span></div>
+    </div>`;
+  });
+  h+=`<div class="prop-row" style="margin-top:2px"><div class="prop-field"><label>角色色应用到</label>
+    <div class="seg" data-colortarget>
+      <button data-val="fill" class="${activeColorProp==='fill'?'active':''}">填充</button>
+      <button data-val="stroke" class="${activeColorProp==='stroke'?'active':''}">描边</button>
+      <button data-val="color" class="${activeColorProp==='color'?'active':''}">文字</button>
+    </div></div></div>`;
+  h+='<div class="role-chips">';
+  M3_ROLE_CHIPS.forEach(([name,label])=>{
+    const active=(l[activeColorProp+'Role']===name);
+    h+=`<div class="role-chip ${active?'chip-active':''}" data-role="${name}" title="应用 ${label} (${roleColor(name)})"><span class="role-dot" style="background:${roleColor(name)}"></span>${label}</div>`;
+  });
+  h+='</div>';
+  h+=`<div class="pal-btns"><div class="pal-mini-btn" data-open-palette>✦ 智能配色建议</div>
+      <div class="pal-mini-btn outline" data-reset-m3>恢复默认 M3</div></div></div>`;
+  return h;
+}
+function bindColorEditor(panel){
+  ['fill','stroke','color'].forEach(prop=>{
+    const picker=panel.querySelector(`[data-cpicker="${prop}"]`);
+    const hex=panel.querySelector(`[data-chex="${prop}"]`);
+    const alpha=panel.querySelector(`[data-calpha="${prop}"]`);
+    if(!picker||!hex||!alpha) return;
+    const setFrom=(raw,source)=>{
+      beginProp();
+      const l=getLayer(selection[0]); if(!l) return;
+      const parsed=parseColor(raw);
+      if(!parsed){ if(source==='hex') hex.classList.add('invalid'); return; }
+      hex.classList.remove('invalid');
+      const a=source==='alpha'?parseFloat(alpha.value):parsed.a;
+      l[prop]=toHexWithAlpha(parsed.r,parsed.g,parsed.b,a);
+      delete l[prop+'Role'];
+      if(source!=='picker') picker.value=rgbHex(parsed);
+      if(source!=='hex') hex.value=l[prop];
+      if(source!=='alpha') alpha.value=a;
+      const lab=alpha.parentElement.querySelector('.alpha-val'); if(lab) lab.textContent=Math.round(a*100)+'%';
+      renderLayers();
+    };
+    picker.addEventListener('input',()=>setFrom(picker.value,'picker'));
+    picker.addEventListener('change',endProp);
+    hex.addEventListener('change',()=>setFrom(hex.value,'hex'));
+    hex.addEventListener('blur',endProp);
+    alpha.addEventListener('input',()=>setFrom(l_currentColor(prop),'alpha'));
+    alpha.addEventListener('change',endProp);
+    [picker,hex,alpha].forEach(el=>el.addEventListener('pointerdown',()=>{activeColorProp=prop;}));
+  });
+  const seg=panel.querySelector('[data-colortarget]');
+  if(seg) seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    activeColorProp=b.dataset.val; seg.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
+    renderProps();
+  });
+  panel.querySelectorAll('[data-role]').forEach(chip=>chip.onclick=()=>{
+    const l=getLayer(selection[0]); if(!l) return;
+    const prop=activeColorProp, role=chip.dataset.role;
+    pushHistory(); l[prop]=roleColor(role); l[prop+'Role']=role;
+    renderLayers(); renderProps(); commit(); toast('已应用角色色 · '+chip.textContent.trim());
+  });
+  const pb=panel.querySelector('[data-open-palette]'); if(pb) pb.onclick=showPaletteDialog;
+  const rb=panel.querySelector('[data-reset-m3]'); if(rb) rb.onclick=restoreDefaultM3;
+}
+function l_currentColor(prop){ const l=getLayer(selection[0]); return l&&l[prop]?l[prop]:'#000000'; }
+
+function renderProps(){
+  const panel=$('#propsPanel');
+  if(!selection.length){
+    panel.innerHTML=canvasPropsHTML();
+    bindCanvasProps(panel);
+    return;
+  }
+  if(selection.length>1){
+    panel.innerHTML=`<div class="props-empty">已选中 ${selection.length} 个图层<br>可调整对齐与分布</div>`+alignHTML()+actionsHTML();
+    bindPropActions(panel); return;
+  }
+  const l=getLayer(selection[0]);
+  if(!l){ panel.innerHTML=''; return; }
+  const isText=l.type==='text';
+  const hasText=['button','input','chip','topbar','dialog','sheet','tabs','listitem'].includes(l.type);
+  let h=`<div class="prop-group-title">${esc(typeName(l.type))}</div>`;
+  h+=`<div class="prop-group">
+    <div class="prop-row">
+      ${fieldNum('X','x',l.x)}${fieldNum('Y','y',l.y)}
+    </div>
+    <div class="prop-row">
+      ${fieldNum('宽','w',l.w)}${fieldNum('高','h',l.h)}
+    </div>
+    <div class="prop-row">
+      ${fieldNum('旋转°','rotation',l.rotation||0)}
+      <div class="prop-field"><label>圆角</label><input class="prop-input" type="number" data-prop="radius" value="${l.radius||0}" min="0"></div>
+    </div>
+    <div class="prop-row"><div class="prop-field"><label>透明度 ${Math.round(l.opacity*100)}%</label>
+      <input type="range" data-prop="opacity" min="0" max="1" step="0.05" value="${l.opacity}"></div></div>
+  </div>`;
+  h+=colorEditorHTML(l);
+  h+=`<div class="prop-group"><div class="prop-group-title">描边</div>
+    <div class="prop-row"><div class="prop-field"><label>描边宽度</label>
+      <input class="prop-input" type="number" data-prop="strokeWidth" value="${l.strokeWidth||0}" min="0"></div></div>
+  </div>`;
+  if(isText||hasText){
+    h+=`<div class="prop-group"><div class="prop-group-title">文字</div>
+      <div class="prop-field" style="margin-bottom:8px"><label>内容</label>
+        <textarea class="prop-input" data-prop="text">${esc(l.text||'')}</textarea></div>
+      <div class="prop-row">
+        <div class="prop-field"><label>字体</label>
+          <select class="prop-input" data-prop="fontFamily">
+            ${['Roboto, "PingFang SC", sans-serif','"Noto Sans SC", sans-serif','serif','monospace','"Microsoft YaHei", sans-serif']
+              .map(f=>`<option value="${esc(f)}" ${f===l.fontFamily?'selected':''}>${f.split(',')[0].replace(/"/g,'')}</option>`).join('')}
+          </select></div>
+      </div>
+      <div class="prop-row">
+        ${fieldNum('字号','fontSize',l.fontSize)}
+        <div class="prop-field"><label>字重</label><select class="prop-input" data-prop="fontWeight">
+          ${[[400,'常规'],[500,'中等'],[600,'半粗'],[700,'粗体']].map(([v,n])=>`<option value="${v}" ${Number(l.fontWeight)===v?'selected':''}>${n}</option>`).join('')}
+        </select></div>
+      </div>
+      <div class="prop-row">
+        <div class="prop-field"><label>颜色</label><input class="prop-input" type="color" data-prop="color" value="${toHex(l.color)}"></div>
+        <div class="prop-field"><label>对齐</label><div class="seg" data-seg="textAlign">
+          ${[['left','左'],['center','中'],['right','右']].map(([v,n])=>`<button data-val="${v}" class="${l.textAlign===v?'active':''}">${n}</button>`).join('')}
+        </div></div>
+      </div>
+      <div class="prop-row"><div class="prop-field"><label>行高 ${Number(l.lineHeight||1.4).toFixed(2)}</label>
+        <input type="range" data-prop="lineHeight" min="1" max="2.5" step="0.05" value="${l.lineHeight||1.4}"></div></div>
+      <div class="prop-row">
+        ${fieldNum('字间距','letterSpacing',l.letterSpacing||0)}
+        ${isText?fieldNum('最大宽','maxWidth',l.maxWidth||0):''}
+      </div>
+      ${isText?`<div class="switch-row"><span>自动换行</span><div class="switch ${l.autoWrap?'on':''}" data-switch="autoWrap"></div></div>
+      <div class="switch-row"><span>显示文本框边界</span><div class="switch ${l.showBounds?'on':''}" data-switch="showBounds"></div></div>`:''}
+    </div>`;
+  }
+  h+=alignHTML()+actionsHTML();
+  panel.innerHTML=h;
+  bindPropInputs(panel,l);
+  bindColorEditor(panel);
+  bindPropActions(panel);
+}
+function fieldNum(label,prop,val){
+  return `<div class="prop-field"><label>${label}</label><input class="prop-input" type="number" data-prop="${prop}" value="${Math.round(val*10)/10}"></div>`;
+}
+function typeName(t){
+  const map={rect:'矩形',circle:'圆形',ellipse:'椭圆',line:'线段',triangle:'三角形',arrow:'箭头',
+    text:'文字',button:'按钮',input:'输入框',card:'卡片',listitem:'列表项',avatar:'头像',icon:'图标',
+    chip:'标签',switch:'开关',progress:'进度条',bottomnav:'底部导航',topbar:'顶部应用栏',dialog:'弹窗',
+    sheet:'底部弹层',tabs:'标签页',imgrect:'图片占位',imgcircle:'圆形图片占位',imgicon:'图标占位'};
+  return map[t]||t||'图层';
+}
+function toHex(c){
+  if(!c) return '#000000';
+  if(/^#[0-9a-f]{6}$/i.test(c)) return c;
+  if(/^#[0-9a-f]{3}$/i.test(c)) return '#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3];
+  return '#000000';
+}
+function alignHTML(){
+  return `<div class="prop-group"><div class="prop-group-title">对齐与分布</div>
+    <div class="chip-actions">
+      <div class="action-chip" data-act="align-left">左对齐</div>
+      <div class="action-chip" data-act="align-centerH">水平居中</div>
+      <div class="action-chip" data-act="align-right">右对齐</div>
+      <div class="action-chip" data-act="align-top">顶对齐</div>
+      <div class="action-chip" data-act="align-centerV">垂直居中</div>
+      <div class="action-chip" data-act="align-bottom">底对齐</div>
+      <div class="action-chip" data-act="align-distH">水平等距</div>
+      <div class="action-chip" data-act="align-distV">垂直等距</div>
+    </div></div>`;
+}
+function actionsHTML(){
+  return `<div class="prop-group"><div class="prop-group-title">操作</div>
+    <div class="chip-actions">
+      <div class="action-chip" data-act="copy">${svgIcon('copy',15)}复制</div>
+      <div class="action-chip" data-act="dup">${svgIcon('copy',15)}副本</div>
+      <div class="action-chip" data-act="paste">${svgIcon('paste',15)}粘贴</div>
+      <div class="action-chip" data-act="lock">${svgIcon('lock',15)}锁定</div>
+      <div class="action-chip" data-act="hide">${svgIcon('hide',15)}隐藏</div>
+      <div class="action-chip" data-act="top">${svgIcon('top',15)}置顶</div>
+      <div class="action-chip" data-act="bottom">${svgIcon('bottom',15)}置底</div>
+      <div class="action-chip" data-act="up">${svgIcon('up',15)}上移</div>
+      <div class="action-chip" data-act="down">${svgIcon('down',15)}下移</div>
+      <div class="action-chip danger" data-act="del">${svgIcon('del',15)}删除</div>
+    </div></div>`;
+}
+
+function bindPropInputs(panel,l){
+  panel.querySelectorAll('[data-prop]').forEach(inp=>{
+    const p=inp.dataset.prop;
+    const apply=()=>{
+      beginProp();
+      const layer=getLayer(selection[0]); if(!layer) return;
+      if(p==='opacity') layer.opacity=num(inp.value,1);
+      else if(p==='lineHeight') layer.lineHeight=num(inp.value,1.4);
+      else if(p==='fontWeight') layer.fontWeight=Number(inp.value);
+      else if(p==='x'||p==='y'||p==='w'||p==='h'||p==='radius'||p==='fontSize'||
+              p==='letterSpacing'||p==='maxWidth'||p==='rotation'||p==='strokeWidth')
+        layer[p]=num(inp.value,0);
+      else layer[p]=inp.value;
+      if(p==='w') layer.w=Math.max(8,layer.w);
+      if(p==='h') layer.h=Math.max(8,layer.h);
+      renderLayers(); renderSelection();
+      // 更新 label 实时值
+      if(p==='opacity') inp.previousElementSibling.textContent='透明度 '+Math.round(layer.opacity*100)+'%';
+      if(p==='lineHeight') inp.previousElementSibling.textContent='行高 '+Number(layer.lineHeight).toFixed(2);
+    };
+    inp.addEventListener('input',apply);
+    inp.addEventListener('change',()=>{ apply(); endProp(); });
+    inp.addEventListener('focusout',endProp);
+  });
+  panel.querySelectorAll('[data-seg]').forEach(seg=>{
+    seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      const layer=getLayer(selection[0]); if(!layer) return;
+      pushHistory(); layer[seg.dataset.seg]=b.dataset.val;
+      renderLayers(); renderSelection(); renderProps(); commit();
+    });
+  });
+  panel.querySelectorAll('[data-switch]').forEach(sw=>{
+    sw.onclick=()=>{
+      const layer=getLayer(selection[0]); if(!layer) return;
+      pushHistory(); const k=sw.dataset.switch; layer[k]=!layer[k];
+      renderLayers(); renderProps(); commit();
+    };
+  });
+}
+function bindPropActions(panel){
+  panel.querySelectorAll('[data-act]').forEach(a=>a.onclick=()=>{
+    const act=a.dataset.act;
+    if(act.startsWith('align-')) alignSelection(act.slice(6));
+    else handleAction(act);
+  });
+}
+function updatePropPositions(){
+  if(selection.length!==1) return;
+  const l=getLayer(selection[0]); if(!l) return;
+  const panel=$('#propsPanel');
+  const set=(p,v)=>{ const i=panel.querySelector(`[data-prop="${p}"]`); if(i && document.activeElement!==i) i.value=Math.round(v*10)/10; };
+  set('x',l.x); set('y',l.y); set('w',l.w); set('h',l.h);
+}
+
+/* ---- 画板级属性（无选中时） ---- */
+function canvasPropsHTML(){
+  const b=currentBoard();
+  return `<div class="props-empty" style="padding:20px 10px 8px">未选中图层<br><span style="font-size:11px">点击画布元素或组件库添加</span></div>
+  <div class="prop-group"><div class="prop-group-title">画板设置</div>
+    <div class="field-row"><label>画板名称</label><input class="prop-input" data-bprop="name" value="${esc(b.name)}"></div>
+    <div class="field-row"><label>预设尺寸</label>
+      <select class="prop-input" data-bpreset>
+        ${PRESETS.map(p=>`<option value="${p.w},${p.h}" ${p.w===b.w&&p.h===b.h?'selected':''}>${p.name}</option>`).join('')}
+        <option value="custom">自定义…</option>
+      </select></div>
+    <div class="prop-row">${fieldNum('宽','bw',b.w)}${fieldNum('高','bh',b.h)}</div>
+  </div>
+  <div class="prop-group"><div class="prop-group-title">显示选项</div>
+    <div class="switch-row"><span>网格</span><div class="switch ${state.settings.grid?'on':''}" data-setting="grid"></div></div>
+    <div class="switch-row"><span>中心参考线</span><div class="switch ${state.settings.guides?'on':''}" data-setting="guides"></div></div>
+    <div class="switch-row"><span>安全区</span><div class="switch ${state.settings.safeArea?'on':''}" data-setting="safeArea"></div></div>
+    <div class="switch-row"><span>吸附对齐</span><div class="switch ${state.settings.snap?'on':''}" data-setting="snap"></div></div>
+    <div class="switch-row"><span>文本框边界</span><div class="switch ${state.settings.showBounds?'on':''}" data-setting="showBounds"></div></div>
+    <div class="switch-row"><span>参考模式</span><div class="switch ${state.settings.reference?'on':''}" data-setting="reference"></div></div>
+  </div>
+  <div class="prop-group"><div class="prop-group-title">数据</div>
+    <div class="chip-actions">
+      <div class="action-chip" data-bact="exportjson">导出 JSON</div>
+      <div class="action-chip" data-bact="aipack">AI 理解包</div>
+      <div class="action-chip" data-bact="copyai">复制 AI 描述</div>
+      <div class="action-chip danger" data-bact="clear">清空画布</div>
+    </div></div>`;
+}
+function bindCanvasProps(panel){
+  panel.querySelector('[data-bprop="name"]')?.addEventListener('change',e=>{
+    pushHistory(); currentBoard().name=e.target.value||'未命名'; renderBoardTabs(); commit();
+  });
+  panel.querySelector('[data-bpreset]')?.addEventListener('change',e=>{
+    if(e.target.value==='custom') return;
+    const [w,h]=e.target.value.split(',').map(Number);
+    pushHistory(); currentBoard().w=w; currentBoard().h=h; renderCanvas(); renderProps(); fitToScreen(); commit();
+  });
+  panel.querySelectorAll('[data-bw],[data-prop="bw"],[data-prop="bh"]').forEach(i=>{});
+  panel.querySelectorAll('[data-prop="bw"],[data-prop="bh"]').forEach(inp=>{
+    const key=inp.dataset.prop==='bw'?'w':'h';
+    inp.addEventListener('change',()=>{
+      pushHistory(); currentBoard()[key]=Math.max(100,num(inp.value,390));
+      renderCanvas(); fitToScreen(); commit();
+    });
+  });
+  panel.querySelectorAll('[data-setting]').forEach(sw=>sw.onclick=()=>{
+    const k=sw.dataset.setting; state.settings[k]=!state.settings[k];
+    updateSettingsUI(); renderCanvas(); renderLayers(); renderProps(); commit();
+  });
+  panel.querySelectorAll('[data-bact]').forEach(a=>a.onclick=()=>{
+    const act=a.dataset.bact;
+    if(act==='exportjson') exportJSON();
+    else if(act==='aipack') showAIPack();
+    else if(act==='copyai') copyAIDescription();
+    else if(act==='clear') clearBoard();
+  });
+}
+
+/* =====================================================================
+ * 设置按钮状态
+ * ===================================================================== */
+function updateSettingsUI(){
+  const mark=(id,on)=>{ const el=$(id); if(el) el.classList.toggle('active',!!on); };
+  mark('#fnGrid',state.settings.grid);
+  mark('#fnGuides',state.settings.guides);
+  mark('#fnReference',state.settings.reference);
+  // UI 详情按钮：未选中保持灰色，选中图层时变亮
+  const det=$('#btnDetails');
+  if(det) det.classList.toggle('lit',selection.length>0 || $('#panelRight').classList.contains('open'));
+}
+/* 右侧悬浮栏点击：在按钮旁展开名称标签并高亮（同一时刻仅一个） */
+function activateRail(el){
+  $$('.qrail-btn').forEach(b=>{ if(b!==el) b.classList.remove('show-label'); });
+  if(el){ el.classList.add('show-label'); clearTimeout(activateRail._t);
+    activateRail._t=setTimeout(()=>el.classList.remove('show-label'),1400); }
+}
+
+/* =====================================================================
+ * 对话框系统
+ * ===================================================================== */
+function openDialog(html){
+  closeDialog();
+  const wrap=document.createElement('div');
+  wrap.className='scrim'; wrap.id='dialogScrim';
+  wrap.innerHTML=`<div class="dialog">${html}</div>`;
+  wrap.addEventListener('pointerdown',e=>{ if(e.target===wrap) closeDialog(); });
+  document.body.appendChild(wrap);
+  return wrap;
+}
+function closeDialog(){ const d=$('#dialogScrim'); if(d) d.remove(); }
+
+/* =====================================================================
+ * 保存 / 导出 / 导入
+ * ===================================================================== */
+function download(filename,content,mime){
+  const blob=new Blob([content],{type:mime||'application/json;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function exportJSON(){
+  const data={ app:'墨方 UI 设计器', version:1, exportedAt:new Date().toISOString(), ...deepClone(state) };
+  download(`mofang-ui-${Date.now()}.json`,JSON.stringify(data,null,2));
+  toast('已导出 JSON 工程');
+}
+function importJSON(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+  inp.onchange=()=>{
+    const f=inp.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        const s=JSON.parse(r.result);
+        if(!s.boards||!Array.isArray(s.boards)||!s.boards.length) throw new Error('invalid');
+        pushHistory();
+        state=s;
+        if(!state.settings) state.settings=defaultState().settings;
+        if(!state.recent) state.recent=[];
+        state.activeBoardId=state.boards[0].id;
+        selection=[]; elCache.forEach(el=>el.remove()); elCache.clear();
+        applyTheme(); renderAll(); fitToScreen(); commit();
+        toast('已导入工程');
+      }catch(e){ toast('导入失败：JSON 格式不正确'); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+/* ---- 画板背景图：示例 / 本地图片 / 移除 ---- */
+const EXAMPLE_BG='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1600" viewBox="0 0 900 1600">`+
+  `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">`+
+  `<stop offset="0" stop-color="#EADDFF"/><stop offset=".5" stop-color="#F3EDF7"/><stop offset="1" stop-color="#FFD8E4"/>`+
+  `</linearGradient></defs><rect width="900" height="1600" fill="url(#g)"/>`+
+  `<circle cx="720" cy="260" r="300" fill="#D0BCFF" opacity=".35"/>`+
+  `<circle cx="180" cy="1160" r="380" fill="#F4B8C8" opacity=".3"/>`+
+  `<circle cx="640" cy="1360" r="200" fill="#A8C7FA" opacity=".3"/>`+
+  `</svg>`);
+function setBgImage(dataUrl,label){
+  const b=currentBoard();
+  if(b.bgImage===dataUrl){ toast('背景图未变化'); return; }
+  pushHistory(); b.bgImage=dataUrl; renderCanvas(); commit();
+  toast(label||'背景图已放置');
+}
+function removeBgImage(){
+  const b=currentBoard();
+  if(!b.bgImage){ toast('当前没有背景图'); return; }
+  pushHistory(); b.bgImage=null; renderCanvas(); commit(); toast('背景图已移除');
+}
+function pickBgFile(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  inp.onchange=()=>{
+    const f=inp.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>setBgImage(String(r.result),'背景图已放置');
+    r.readAsDataURL(f);
+  };
+  inp.click();
+}
+function showBgMenu(){
+  const has=!!currentBoard().bgImage;
+  openDialog(`<div class="dialog-head">画板背景图</div>
+    <div class="dialog-body">背景图位于所有图层之下，可随时替换或移除，并支持撤销/重做。</div>
+    <div class="dialog-body"><div class="chip-actions" style="flex-direction:column;align-items:stretch">
+      <div class="action-chip" data-bg="example" style="padding:14px">放置示例背景</div>
+      <div class="action-chip" data-bg="file" style="padding:14px">从本地选择图片</div>
+      ${has?'<div class="action-chip" data-bg="remove" style="padding:14px">移除背景图</div>':''}
+    </div></div>
+    <div class="dialog-actions"><button class="btn text" data-close>关闭</button></div>`);
+  $('#dialogScrim').querySelector('[data-close]').onclick=closeDialog;
+  $('#dialogScrim').querySelectorAll('[data-bg]').forEach(a=>a.onclick=()=>{
+    const k=a.dataset.bg; closeDialog();
+    if(k==='example') setBgImage(EXAMPLE_BG,'已放置示例背景');
+    else if(k==='file') pickBgFile();
+    else removeBgImage();
+  });
+}
+/* ---- 圆角样式预设：苹果 / 安卓 / 其他 ----
+ * 每项 radius 为像素圆角；squircle 用超大圆角近似连续曲率。
+ * 应用到当前选中图层，纳入撤销/重做。 */
+const RADIUS_PRESETS=[
+  {group:'苹果 iOS',items:[
+    {name:'小圆角',r:8},{name:'标准卡片',r:14},{name:'大卡片',r:22},{name:'连续圆角',r:28},
+    {name:'胶囊按钮',r:999},{name:'圆形头像',r:999}
+  ]},
+  {group:'安卓 Material',items:[
+    {name:'XS',r:4},{name:'Small',r:8},{name:'Medium',r:12},{name:'Large',r:16},
+    {name:'Extra Large',r:28},{name:'Full',r:999}
+  ]},
+  {group:'其他美观',items:[
+    {name:'柔和',r:6},{name:'圆润',r:18},{name:'气泡',r:24},{name:'软方块',r:32},
+    {name:'半胶囊',r:12},{name:'无圆角',r:0}
+  ]}
+];
+function showRadiusPanel(anchor){
+  document.querySelectorAll('.radius-panel').forEach(n=>n.remove());
+  const p=document.createElement('div'); p.className='radius-panel';
+  const prev=(r)=>{ const css=r>=999?'50%':r+'px'; return `<span class="rp-prev"><i style="border-radius:${css}"></i></span>`; };
+  p.innerHTML=`<div class="rp-head"><span class="rp-title">圆角样式</span>
+      <button class="icon-btn" data-close style="width:32px;height:32px"><svg viewBox="0 0 24 24"><path d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button></div>
+    <div class="rp-hint">先选中图层，再点选样式应用。可撤销 / 重做。</div>
+    ${RADIUS_PRESETS.map(g=>`<div class="rp-group"><h4>${g.group}</h4><div class="rp-grid">
+      ${g.items.map((it,i)=>`<div class="rp-item" data-r="${it.r}">${prev(it.r)}<span class="rp-lbl">${it.name}</span></div>`).join('')}
+    </div></div>`).join('')}`;
+  document.body.appendChild(p);
+  // 定位：优先显示在锚点左侧，避免遮挡右侧栏与按钮
+  const ar=anchor.getBoundingClientRect(), pr=p.getBoundingClientRect();
+  let left=ar.left-pr.width-12, top=ar.top+ar.height/2-pr.height/2;
+  if(left<8) left=Math.max(8,ar.left-pr.width-12);
+  if(left<8) left=Math.min(window.innerWidth-pr.width-8,ar.right+12);
+  top=Math.max(8,Math.min(top,window.innerHeight-pr.height-8));
+  p.style.left=left+'px'; p.style.top=top+'px';
+  p.querySelector('[data-close]').onclick=()=>p.remove();
+  p.querySelectorAll('.rp-item').forEach(it=>it.onclick=()=>{
+    if(!selection.length){ toast('请先选中图层'); return; }
+    const r=Number(it.dataset.r);
+    pushHistory();
+    selection.forEach(id=>{ const l=getLayer(id); if(l) l.radius=r; });
+    renderLayers(); renderSelection(); renderProps(); commit();
+    p.remove(); toast('圆角已应用');
+  });
+  setTimeout(()=>{
+    const h=e=>{ if(!p.contains(e.target)&&!anchor.contains(e.target)){ p.remove(); document.removeEventListener('pointerdown',h,true); } };
+    document.addEventListener('pointerdown',h,true);
+  },0);
+}
+function clearBoard(){
+  openDialog(`<div class="dialog-head">清空画布</div>
+    <div class="dialog-body">确定清空当前画板「${esc(currentBoard().name)}」的全部图层吗？此操作可撤销。</div>
+    <div class="dialog-actions"><button class="btn text" data-close>取消</button>
+    <button class="btn filled" id="confirmClear">清空</button></div>`);
+  $('#dialogScrim').querySelector('[data-close]').onclick=closeDialog;
+  $('#confirmClear').onclick=()=>{
+    pushHistory(); currentBoard().layers=[]; selection=[];
+    elCache.forEach(el=>el.remove()); elCache.clear();
+    renderAll(); commit(); closeDialog(); toast('画布已清空');
+  };
+}
+
+/* =====================================================================
+ * AI 可理解结构化导出
+ * ===================================================================== */
+const ROLE_COLORS={
+  '#6750A4':'primary','#EADDFF':'primary-container','#6200EE':'primary',
+  '#625B71':'secondary','#E8DEF8':'secondary-container',
+  '#7D5260':'tertiary','#FFD8E4':'tertiary-container',
+  '#B3261E':'error','#1D1B20':'on-surface','#49454F':'on-surface-variant',
+  '#E7E0EC':'surface-variant','#FFFFFF':'surface','#000000':'shadow'
+};
+function colorRole(c){ return ROLE_COLORS[(c||'').toUpperCase()] || c || 'transparent'; }
+function inferPurpose(name){
+  if(/登录|登陆|login/i.test(name)) return '登录 / 注册页面，用于身份认证';
+  if(/列表|list/i.test(name)) return '信息列表页面，用于浏览条目';
+  if(/详情|detail/i.test(name)) return '详情页面，用于展示单条内容';
+  if(/设置|setting/i.test(name)) return '设置页面，用于配置选项';
+  if(/首页|home/i.test(name)) return '首页，作为应用入口';
+  return '通用界面页面';
+}
+function buildAIStructure(){
+  const b=currentBoard();
+  const layers=sortedLayers();
+  const byId=Object.fromEntries(layers.map(l=>[l.id,l]));
+  // 对齐关系
+  const relations=[];
+  for(let i=0;i<layers.length;i++){
+    for(let j=i+1;j<layers.length;j++){
+      const a=layers[i],c=layers[j];
+      if(Math.abs((a.x+a.w/2)-(c.x+c.w/2))<2) relations.push({type:'horizontal-center-align',between:[a.id,c.id]});
+      if(Math.abs((a.y+a.h/2)-(c.y+c.h/2))<2) relations.push({type:'vertical-center-align',between:[a.id,c.id]});
+      if(Math.abs(a.x-c.x)<2) relations.push({type:'left-align',between:[a.id,c.id]});
+      if(Math.abs(a.x+a.w-(c.x+c.w))<2) relations.push({type:'right-align',between:[a.id,c.id]});
+    }
+  }
+  // 间距关系（垂直相邻）
+  const spacing=[];
+  const vs=layers.slice().sort((a,c)=>a.y-c.y);
+  for(let i=0;i<vs.length-1;i++){
+    const a=vs[i],c=vs[i+1];
+    if(c.y>=a.y+a.h) spacing.push({from:a.id,to:c.id,gap:Math.round(c.y-(a.y+a.h)),axis:'vertical'});
+  }
+  const tree=layers.map(l=>({
+    id:l.id, type:l.type, name:typeName(l.type),
+    x:l.x, y:l.y, width:l.w, height:l.h, z:l.z,
+    visible:!l.hidden, locked:l.locked, opacity:l.opacity,
+    style:{ fill:colorRole(l.fill), stroke:l.stroke?colorRole(l.stroke):null,
+      radius:l.radius, rotation:l.rotation||0 },
+    text:['text','button','input','chip','topbar','dialog','sheet','tabs','listitem'].includes(l.type)?{
+      content:l.text||'', fontFamily:l.fontFamily, fontSize:l.fontSize,
+      fontWeight:l.fontWeight, colorRole:colorRole(l.color), align:l.textAlign,
+      lineHeight:l.lineHeight, letterSpacing:l.letterSpacing||0, autoWrap:l.autoWrap,
+      maxWidth:l.maxWidth||0 }:null
+  }));
+  return {
+    meta:{ app:'墨方 UI 设计器', exportedAt:new Date().toISOString(), note:'AI 可理解结构化描述，不含截图' },
+    board:{ id:b.id, name:b.name, width:b.w, height:b.h, purpose:inferPurpose(b.name), layerCount:layers.length },
+    pages:[{
+      name:b.name, width:b.w, height:b.h,
+      layers:tree, alignmentRelations:relations, spacingRelations:spacing
+    }],
+    componentSummary:countTypes(layers)
+  };
+}
+function countTypes(layers){
+  const m={}; layers.forEach(l=>m[l.type]=(m[l.type]||0)+1); return m;
+}
+function buildAIMarkdown(){
+  const b=currentBoard(), layers=sortedLayers();
+  const s=buildAIStructure();
+  const spacingRels=s.pages[0].spacingRelations, alignRels=s.pages[0].alignmentRelations;
+  let md=`# ${b.name} · 界面结构说明\n\n`;
+  md+=`> 由「墨方 UI 设计器」导出 · 不含截图 · ${new Date().toLocaleString()}\n\n`;
+  md+=`## 页面用途\n${inferPurpose(b.name)}。画板尺寸 ${b.w} × ${b.h}（手机竖屏），共 ${layers.length} 个图层。\n\n`;
+  md+=`## 布局结构（图层树，按层级从底到顶）\n`;
+  if(!layers.length) md+=`（空画板）\n\n`;
+  layers.forEach((l,i)=>{
+    const indent='  '.repeat(0);
+    const t=['text','button','input','chip','topbar','dialog','sheet','tabs','listitem'].includes(l.type)?` · 文本「${(l.text||'').replace(/\n/g,' ')}」`:'';
+    md+=`${indent}${i+1}. ${typeName(l.type)} [${l.x},${l.y} ${l.w}×${l.h}] z=${l.z}${t}${l.hidden?' （隐藏）':''}\n`;
+  });
+  md+=`\n## 组件清单\n`;
+  md+=`| 组件类型 | 数量 | 主要用途 |\n|---|---|---|\n`;
+  const cs=s.componentSummary;
+  const usage={text:'文字信息展示',button:'主要操作触发',input:'内容输入',card:'信息分组容器',
+    listitem:'列表条目',avatar:'用户头像',icon:'图标标识',chip:'标签筛选',switch:'开关选项',
+    progress:'进度反馈',bottomnav:'底部导航',topbar:'顶部标题栏',dialog:'模态对话框',
+    sheet:'底部弹层',tabs:'标签切换',rect:'基础块/分割',circle:'圆形元素',imgrect:'图片占位'};
+  Object.entries(cs).forEach(([t,n])=>{ md+=`| ${typeName(t)} (${t}) | ${n} | ${usage[t]||'布局/装饰'} |\n`; });
+  md+=`\n## 视觉层级\n`;
+  md+=`按 z 值从底到顶依次叠加，当前共 ${layers.length} 层。填充色采用 Material 3 角色色：\n`;
+  const roles=new Set(layers.map(l=>colorRole(l.fill)).filter(Boolean));
+  md+=`${Array.from(roles).map(r=>`- ${r}`).join('\n')||'- 无'}\n`;
+  md+=`\n## 间距与对齐关系\n`;
+  if(spacingRels.length) md+=`垂直间距：${spacingRels.map(r=>`图层 ${r.from.slice(-4)} → ${r.to.slice(-4)} 间距 ${r.gap}px`).join('；')}。\n\n`;
+  else md+=`无明显垂直间距关系。\n\n`;
+  if(alignRels.length) md+=`检测到 ${alignRels.length} 组对齐关系（中心对齐 / 边缘对齐），表明布局遵循栅格与对齐约束。\n\n`;
+  md+=`## 设计意图摘要\n`;
+  md+=`这是一个面向手机竖屏（${b.w}×${b.h}）的${inferPurpose(b.name).split('，')[0]}，使用 ${layers.length} 个组件搭建，遵循 Material 3 设计规范。布局通过 ${alignRels.length} 组对齐关系保持一致性，组件以 ${Object.keys(cs).length} 种类型构成，重点突出 ${Object.entries(cs).sort((a,c)=>c[1]-a[1])[0]?typeName(Object.entries(cs).sort((a,c)=>c[1]-a[1])[0][0]):'基础'}。文字内容与样式（字号、字重、颜色角色、对齐、行高、字间距）均已完整保留，可用于还原设计与交接开发。\n`;
+  return md;
+}
+function showAIPack(){
+  const struct=buildAIStructure();
+  const json=JSON.stringify(struct,null,2);
+  const md=buildAIMarkdown();
+  openDialog(`<div class="dialog-head">AI 理解包</div>
+    <div class="dialog-body">
+      <div style="font-size:12px;color:var(--md-sys-color-on-surface-variant);margin-bottom:8px">
+        导出内容不含截图，仅包含 JSON 结构描述与 Markdown 文本说明，便于 AI 理解设计。</div>
+      <div class="field-row"><label>JSON 结构描述</label><pre>${esc(json)}</pre></div>
+      <div class="field-row"><label>Markdown 文本说明</label><pre>${esc(md)}</pre></div>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn text" data-close>关闭</button>
+      <button class="btn tonal" id="dlAIJson">下载 JSON</button>
+      <button class="btn tonal" id="dlAIMd">下载 Markdown</button>
+      <button class="btn filled" id="copyAIBtn">一键复制 AI 描述</button>
+    </div>`);
+  const d=$('#dialogScrim');
+  d.querySelector('[data-close]').onclick=closeDialog;
+  $('#dlAIJson').onclick=()=>download(`mofang-ai-${Date.now()}.json`,json);
+  $('#dlAIMd').onclick=()=>download(`mofang-ai-${Date.now()}.md`,md,'text/markdown;charset=utf-8');
+  $('#copyAIBtn').onclick=()=>{ copyAIDescription(); };
+}
+function copyAIDescription(){
+  const md=buildAIMarkdown();
+  const s=buildAIStructure();
+  const tree=s.pages[0].layers.map(l=>`- ${l.name}(${l.type}) @${l.x},${l.y} ${l.width}×${l.h} z${l.z}`).join('\n');
+  const text=`【页面结构树】\n${tree||'（空画板）'}\n\n【组件清单】\n${JSON.stringify(s.componentSummary)}\n\n【布局关系】\n对齐关系 ${s.pages[0].alignmentRelations.length} 组，垂直间距 ${s.pages[0].spacingRelations.length} 组。\n\n【自然语言说明】\n${md}`;
+  copyText(text).then(ok=>toast(ok?'已复制 AI 描述到剪贴板':'复制失败'));
+}
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText)
+    return navigator.clipboard.writeText(text).then(()=>true,()=>fallbackCopy(text));
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea'); ta.value=text;
+  ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
+  ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+  ta.remove(); return ok;
+}
+
+/* =====================================================================
+ * 一键草图模板
+ * ===================================================================== */
+function showTemplateDialog(){
+  const tpls=[
+    ['login','登录页','账号密码登录界面','🔐'],
+    ['list','列表页','信息流列表界面','📋'],
+    ['detail','详情页','内容详情展示界面','📄'],
+    ['settings','设置页','偏好设置界面','⚙️']
+  ];
+  openDialog(`<div class="dialog-head">一键生成草图</div>
+    <div class="dialog-body">选择模板将在当前画板生成草图图层（可撤销）。</div>
+    <div class="dialog-body"><div class="tpl-grid">
+      ${tpls.map(t=>`<div class="tpl-card" data-tpl="${t[0]}"><div class="tpl-ico">${t[3]}</div><div class="tpl-name">${t[1]}</div><div class="tpl-desc">${t[2]}</div></div>`).join('')}
+    </div></div>
+    <div class="dialog-actions"><button class="btn text" data-close>取消</button></div>`);
+  $('#dialogScrim').querySelector('[data-close]').onclick=closeDialog;
+  $('#dialogScrim').querySelectorAll('[data-tpl]').forEach(c=>c.onclick=()=>{ applyTemplate(c.dataset.tpl); closeDialog(); });
+}
+function applyTemplate(kind){
+  pushHistory();
+  const b=currentBoard(); b.layers=[]; selection=[];
+  const W=b.w;
+  const add=(type,x,y,w,h,over={})=>{
+    const l=makeLayer(type,x,y,Object.assign({w,h},over));
+    l.z=b.layers.length; b.layers.push(l); return l;
+  };
+  const appbar=(title)=>add('topbar',0,0,W,64,{text:title,fill:'#6750A4',color:'#FFFFFF',fontSize:20,fontWeight:600});
+  const navbar=()=>add('bottomnav',0,b.h-64,W,64,{fill:'#FFFFFF'});
+  if(kind==='login'){
+    appbar('登录');
+    add('circle',W/2-44,120,88,88,{fill:'#EADDFF'});
+    add('text',40,240,W-80,42,{text:'欢迎回来',fontSize:28,fontWeight:700,color:'#1D1B20',textAlign:'center'});
+    add('text',40,286,W-80,28,{text:'请登录以继续使用',fontSize:14,color:'#79747E',textAlign:'center'});
+    add('input',32,350,W-64,52,{text:'请输入邮箱',radius:8,fill:'#E7E0EC',color:'#49454F',fontSize:15});
+    add('input',32,416,W-64,52,{text:'请输入密码',radius:8,fill:'#E7E0EC',color:'#49454F',fontSize:15});
+    add('button',32,496,W-64,52,{text:'登录',fill:'#6750A4',color:'#FFFFFF',radius:26,fontSize:16,fontWeight:600});
+    add('text',32,570,W-64,26,{text:'忘记密码？',fontSize:14,color:'#6750A4',textAlign:'center'});
+    add('text',32,640,W-64,26,{text:'还没有账号？立即注册',fontSize:14,color:'#49454F',textAlign:'center'});
+  } else if(kind==='list'){
+    appbar('消息');
+    add('input',16,80,W-32,44,{text:'🔍 搜索',radius:22,fill:'#E7E0EC',color:'#49454F',fontSize:14});
+    for(let i=0;i<6;i++){
+      add('listitem',0,140+i*72,W,72,{text:`列表项标题 ${i+1}`,fill:'#FFFFFF',fontSize:15});
+      add('line',76,205+i*72,W-92,1,{fill:'#E7E0EC',strokeWidth:1});
+    }
+    navbar();
+  } else if(kind==='detail'){
+    appbar('详情');
+    add('imgrect',16,84,W-32,220,{radius:12,fill:'#E7E0EC'});
+    add('text',20,324,W-40,40,{text:'详情页标题',fontSize:24,fontWeight:700,color:'#1D1B20'});
+    add('chip',20,374,90,32,{text:'分类',radius:16,fill:'#E8DEF8',color:'#1D192B',fontSize:13});
+    add('text',20,424,W-40,28,{text:'副标题信息',fontSize:16,fontWeight:600,color:'#49454F'});
+    const para='这是详情页的正文内容区域，用于展示详细描述信息。文字支持换行与自动排版，可在此放置多行说明文本，帮助用户理解内容。';
+    add('text',20,466,W-40,120,{text:para,fontSize:14,color:'#49454F',lineHeight:1.7,autoWrap:true,maxWidth:W-40});
+    add('button',20,b.h-120,W-40,50,{text:'主要操作',fill:'#6750A4',color:'#FFFFFF',radius:25,fontSize:16,fontWeight:600});
+  } else if(kind==='settings'){
+    appbar('设置');
+    add('avatar',20,88,64,64,{fill:'#EADDFF'});
+    add('text',96,100,180,28,{text:'用户名称',fontSize:18,fontWeight:600,color:'#1D1B20'});
+    add('text',96,132,180,24,{text:'查看个人资料',fontSize:13,color:'#79747E'});
+    const items=['账号与安全','通知设置','外观主题','隐私设置','关于应用'];
+    items.forEach((t,i)=>add('listitem',0,180+i*64,W,64,{text:t,fill:'#FFFFFF',fontSize:15}));
+    add('switch',W-72,180+64,52,32,{fill:'#6750A4',radius:16});
+    navbar();
+  }
+  elCache.forEach(el=>el.remove()); elCache.clear();
+  renderAll(); commit(); toast(`已生成${tplName(kind)}草图`);
+}
+function tplName(k){ return {login:'登录页',list:'列表页',detail:'详情页',settings:'设置页'}[k]||'页面'; }
+
+/* =====================================================================
+ * UI 事件绑定 & 初始化
+ * ===================================================================== */
+function bindUI(){
+  /* 撤销 / 重做：← → */
+  $('#btnUndo').onclick=(e)=>{ activateRail(e.currentTarget); undo(); };
+  $('#btnRedo').onclick=(e)=>{ activateRail(e.currentTarget); redo(); };
+  /* 左上圆形按钮：呼出 / 收起低频功能抽屉 */
+  const toggleLeft=(open)=>{
+    const p=$('#panelLeft'), on=open===undefined?!p.classList.contains('open'):open;
+    p.classList.toggle('open',on); $('#btnMenu').classList.toggle('open',on);
+    if(on) $('#panelRight').classList.remove('open');
+  };
+  $('#btnMenu').onclick=()=>toggleLeft();
+  $('#btnCloseLeft').onclick=()=>toggleLeft(false);
+  /* 右下圆形按钮：呼出 / 收起 UI 详情；层级最高且不被遮挡 */
+  const toggleDetails=(open)=>{
+    const p=$('#panelRight'), on=open===undefined?!p.classList.contains('open'):open;
+    p.classList.toggle('open',on);
+    if(on){ toggleLeft(false); if(!selection.length) renderProps(); }
+    updateSettingsUI();
+  };
+  $('#btnDetails').onclick=()=>toggleDetails();
+  $('#btnCloseRight').onclick=()=>toggleDetails(false);
+  /* 点击画布空白：收起两个抽屉 */
+  $('#canvasArea').addEventListener('pointerdown',(e)=>{
+    if(e.target.closest('#quickRail')||e.target.closest('.corner-btn')) return;
+    $('#panelLeft').classList.remove('open'); $('#btnMenu').classList.remove('open');
+  },true);
+  /* 右侧常用栏标签 */
+  $('#viewport').addEventListener('pointerdown',()=>$$('.qrail-btn').forEach(b=>b.classList.remove('show-label')));
+  /* 视图开关（抽屉内） */
+  $('#fnGrid').onclick=()=>{ state.settings.grid=!state.settings.grid; updateSettingsUI(); renderCanvas(); commit(); };
+  $('#fnGuides').onclick=()=>{ state.settings.guides=!state.settings.guides; updateSettingsUI(); renderCanvas(); commit(); };
+  $('#fnReference').onclick=()=>{ state.settings.reference=!state.settings.reference; updateSettingsUI(); renderCanvas(); renderLayers();
+    toast(state.settings.reference?'参考模式：组件已锁定':'已退出参考模式'); commit(); };
+  /* 低频功能 */
+  $('#fnPalette').onclick=showPaletteDialog;
+  $('#fnTemplate').onclick=showTemplateDialog;
+  $('#fnExport').onclick=showExportMenu;
+  $('#fnImport').onclick=importJSON;
+  $('#fnRestore').onclick=()=>{ restoreDefaultM3(); toast('已恢复默认 M3 颜色'); };
+  $('#fnClear').onclick=clearBoard;
+  /* 背景图：右侧常用栏 + 抽屉内 */
+  $('#btnBg').onclick=(e)=>{ activateRail(e.currentTarget); showBgMenu(); };
+  $('#fnBg').onclick=showBgMenu;
+  /* 圆角样式：右侧常用栏 */
+  $('#btnRadius').onclick=(e)=>{ activateRail(e.currentTarget); showRadiusPanel(e.currentTarget); };
+  /* 画板与缩放（已移除新增画板按钮） */
+  $('#btnZoomIn').onclick=()=>zoomCenter(view.scale*1.15);
+  $('#btnZoomOut').onclick=()=>zoomCenter(view.scale/1.15);
+  $('#btnFit').onclick=(e)=>{ activateRail(e.currentTarget); fitToScreen(); };
+  $('#zoomVal').onclick=fitToScreen;
+  $('#libSearch').addEventListener('input',renderComponentLib);
+  $$('#quickRail [data-tool]').forEach(b=>b.onclick=(e)=>{ activateRail(e.currentTarget); setTool(b.dataset.tool); });
+  window.addEventListener('resize',debounce(()=>{ applyViewTransform(); },120));
+}
+function zoomCenter(s){
+  const a=$('#canvasArea').getBoundingClientRect();
+  zoomAt(a.left+a.width/2,a.top+a.height/2,s);
+}
+function showExportMenu(){
+  openDialog(`<div class="dialog-head">导出</div>
+    <div class="dialog-body">选择导出方式。本工具不提供截图或 PNG 导出。</div>
+    <div class="dialog-body"><div class="chip-actions" style="flex-direction:column;align-items:stretch">
+      <div class="action-chip" data-ex="json" style="padding:14px">导出 JSON 工程文件（可导入继续编辑）</div>
+      <div class="action-chip" data-ex="ai" style="padding:14px">导出 AI 理解包（JSON + Markdown，不含截图）</div>
+      <div class="action-chip" data-ex="copy" style="padding:14px">一键复制 AI 描述</div>
+    </div></div>
+    <div class="dialog-actions"><button class="btn text" data-close>关闭</button></div>`);
+  $('#dialogScrim').querySelector('[data-close]').onclick=closeDialog;
+  $('#dialogScrim').querySelectorAll('[data-ex]').forEach(a=>a.onclick=()=>{
+    const ex=a.dataset.ex; closeDialog();
+    if(ex==='json') exportJSON(); else if(ex==='ai') showAIPack(); else if(ex==='copy') copyAIDescription();
+  });
+}
+function init(){
+  applyTheme();
+  bindUI(); bindViewportEvents(); bindTouchGestures(); bindKeyboard();
+  renderComponentLib();
+  renderAll();
+  updateHistoryUI();
+  requestAnimationFrame(fitToScreen);
+  setTimeout(()=>toast('欢迎使用墨方 · 点击组件或双击画布添加'),600);
+}
+init();
+
+})();
+</script>
+</body>
+</html>
